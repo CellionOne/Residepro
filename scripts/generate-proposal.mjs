@@ -174,7 +174,7 @@ const techW = (CW - 20) / techCols;
 const techs = [
   ["Frontend", "React 18 + Vite 5\nTailwind CSS + shadcn/ui\nTanStack Query"],
   ["Backend", "Express 5 (TypeScript)\nDrizzle ORM + PostgreSQL\nZod validation"],
-  ["Auth & Payments", "Replit Auth (OIDC/PKCE)\nPaystack (initiate + webhook)\nHMAC-SHA512 verification"],
+  ["Auth & Payments", "OIDC/PKCE Authentication\nPaystack (initiate + webhook)\nHMAC-SHA512 verification"],
 ];
 techs.forEach(([title, body], i) => {
   const tx = ML + i * (techW + 10);
@@ -229,7 +229,7 @@ for (let i = 0; i < roles.length; i += 2) {
 cy = sectionHeader("AUTHENTICATION ARCHITECTURE", cy); cy += 10;
 
 const authItems = [
-  "Replit Auth (OpenID Connect with PKCE) — zero-password login",
+  "OpenID Connect (OIDC) with PKCE — zero-password, passwordless login",
   "Session persisted server-side via signed cookies",
   "Automatic role assignment on first login (default: Investor)",
   "requireAuth middleware on all protected API routes",
@@ -258,7 +258,7 @@ doc.fillColor(WHITE).fontSize(18).font("Helvetica-Bold").text("Investor Self-Ser
 cy = 72;
 
 const steps = [
-  ["1", "Register & Authenticate", "Visit the platform and log in via Replit Auth (OIDC/PKCE). A default Investor role is automatically assigned on first sign-in."],
+  ["1", "Register & Authenticate", "Visit the platform and log in using secure OIDC/PKCE single sign-on. A default Investor role is automatically assigned on first sign-in."],
   ["2", "Complete KYC", "Fill in personal details, upload identity documents, and submit a KYC application. A Finance Officer or Admin reviews and approves/rejects the submission."],
   ["3", "Browse Marketplace", "Explore active hostel investment offerings filtered by university, offering type, availability, and investment amount. Each listing shows return projections."],
   ["4", "Run Financial Simulation", "Open the simulator modal on any offering. Input bed-space count, select a payment plan, and instantly see projected total cost, ROI timeline, and installment breakdown."],
@@ -521,7 +521,7 @@ const infra = [
   ["Database", "PostgreSQL (managed)\nDrizzle ORM + migrations\nUUID + serial primary keys"],
   ["API Server", "Express 5 + TypeScript\nESBuild bundled\nPino structured logging"],
   ["Frontend", "Vite 5 build pipeline\nOpenAPI → orval codegen\nTanStack Query caching"],
-  ["Object Storage", "Replit Object Storage\nKYC document uploads\nPublic + private buckets"],
+  ["Object Storage", "Cloud Object Storage\nKYC document uploads\nPublic + private buckets"],
 ];
 const iw = (CW - 30) / 4;
 infra.forEach(([title, body], i) => {
@@ -537,7 +537,7 @@ cy += 80;
 
 cy = sectionHeader("FEATURE SUMMARY", cy); cy += 10;
 const summary = [
-  ["✓ Authentication", "Replit Auth OIDC/PKCE"],
+  ["✓ Authentication", "OIDC/PKCE Secure SSO"],
   ["✓ 6 User Roles", "Super Admin to Auditor"],
   ["✓ KYC Module", "Upload, review, approve/reject"],
   ["✓ Marketplace", "Offering listings with filters"],
