@@ -129,6 +129,8 @@ export * from "./updateRevenueRecordBody";
 export * from "./updateRoomBody";
 export * from "./updateStatementBody";
 export * from "./updateUserBody";
+export * from "./uploadKycDocument201";
+export * from "./uploadKycDocumentBody";
 export * from "./upsertSettingBody";
 export * from "./user";
 export * from "./vacancyReportRow";

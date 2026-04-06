@@ -126,6 +126,8 @@ import type {
   UpdateRoomBody,
   UpdateStatementBody,
   UpdateUserBody,
+  UploadKycDocument201,
+  UploadKycDocumentBody,
   UpsertSettingBody,
   User,
   VacancyReportRow,
@@ -10074,6 +10076,96 @@ export const useReviewKycApplication = <
   TContext
 > => {
   return useMutation(getReviewKycApplicationMutationOptions(options));
+};
+
+/**
+ * Accepts a multipart/form-data request with a single file field named "file". Stores the file privately in object storage and returns the internal object path. Requires authentication. Allowed MIME types: image/jpeg, image/png, image/webp, application/pdf. Maximum file size: 10 MB.
+
+ * @summary Upload a KYC identity document (multipart)
+ */
+export const getUploadKycDocumentUrl = () => {
+  return `/api/uploads/kyc-id`;
+};
+
+export const uploadKycDocument = async (
+  uploadKycDocumentBody: UploadKycDocumentBody,
+  options?: RequestInit,
+): Promise<UploadKycDocument201> => {
+  const formData = new FormData();
+  formData.append(`file`, uploadKycDocumentBody.file);
+
+  return customFetch<UploadKycDocument201>(getUploadKycDocumentUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadKycDocumentMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadKycDocument>>,
+    TError,
+    { data: BodyType<UploadKycDocumentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadKycDocument>>,
+  TError,
+  { data: BodyType<UploadKycDocumentBody> },
+  TContext
+> => {
+  const mutationKey = ["uploadKycDocument"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadKycDocument>>,
+    { data: BodyType<UploadKycDocumentBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return uploadKycDocument(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadKycDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadKycDocument>>
+>;
+export type UploadKycDocumentMutationBody = BodyType<UploadKycDocumentBody>;
+export type UploadKycDocumentMutationError = ErrorType<void>;
+
+/**
+ * @summary Upload a KYC identity document (multipart)
+ */
+export const useUploadKycDocument = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadKycDocument>>,
+    TError,
+    { data: BodyType<UploadKycDocumentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof uploadKycDocument>>,
+  TError,
+  { data: BodyType<UploadKycDocumentBody> },
+  TContext
+> => {
+  return useMutation(getUploadKycDocumentMutationOptions(options));
 };
 
 /**

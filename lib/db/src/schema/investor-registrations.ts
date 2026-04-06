@@ -3,6 +3,7 @@ import {
   serial,
   text,
   timestamp,
+  index,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -25,7 +26,9 @@ export const investorRegistrationsTable = pgTable("investor_registrations", {
   kycNotes: text("kyc_notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => [
+  index("investor_registrations_replit_user_id_idx").on(t.replitUserId),
+]);
 
 export const insertInvestorRegistrationSchema = createInsertSchema(investorRegistrationsTable).omit({
   id: true,

@@ -57,7 +57,7 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 - `residences`, `floors`, `rooms`, `bed_spaces` — physical inventory
 - `investors`, `ownership_records` — investment ledger
-- `investor_registrations` — KYC application tracking (status: pending/approved/rejected)
+- `investor_registrations` — KYC application tracking (status: pending/verified/rejected); indexed on replit_user_id
 - `offerings` — bed space sale offerings
 - `occupancy_snapshots`, `occupancy_import_batches` — occupancy tracking
 - `revenue_records`, `expense_records` — financial engine
@@ -65,14 +65,22 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - `investor_statements` — per-investor distribution statements
 - `notices`, `audit_logs` — comms & audit trail
 
-## Investor Marketplace API
+## Investor Marketplace & KYC API
 
-- `GET /api/marketplace/offerings` — list open offerings (investor role only, includes residence details)
+- `POST /api/uploads/kyc-id` — multipart upload for KYC identity documents; returns `{ url: "/objects/..." }`
+- `POST /api/investor/register` — submit KYC registration (any authenticated user)
+- `GET /api/investor/me/registration` — check KYC application status (any authenticated user)
+- `GET /api/marketplace/offerings` — list open offerings (investor role + verified KYC only, includes residence details)
 - `GET /api/marketplace/offerings/:id` — single open offering detail (404 for closed/non-existent)
-- `GET /api/investor/register` (POST) — submit KYC registration
-- `GET /api/investor/me/registration` — check KYC application status
-- `GET /api/kyc/applications` — admin KYC queue (admin roles)
-- `PATCH /api/kyc/applications/:id` — approve/reject with notes (admin roles; approve auto-creates investor)
+- `GET /api/kyc/applications` — admin KYC review queue (admin roles)
+- `PATCH /api/kyc/applications/:id` — approve/reject KYC with notes (admin roles; kycNotes required on reject)
+
+### KYC Simulation Design Note
+
+KYC verification in this milestone is **admin-driven**: admins review submissions at `/kyc-applications`
+and approve/reject manually. There is no automatic time-delayed approval. This is the intentional design
+for the MVP — all KYC decisions are human-reviewed. Legacy investors created manually (before self-service
+KYC existed) are "grandfathered" and pass the KYC gate regardless of registration row existence.
 
 ## Seed Data
 

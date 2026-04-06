@@ -1503,6 +1503,16 @@ export type ListKycApplicationsParams = {
   status?: string | null;
 };
 
+export type UploadKycDocumentBody = {
+  /** The identity document file to upload. */
+  file: Blob;
+};
+
+export type UploadKycDocument201 = {
+  /** Internal object path (e.g. /objects/...) to use as idDocumentPath when submitting registration. */
+  url: string;
+};
+
 export type BeginBrowserLoginParams = {
   /**
    * Relative path to redirect to after login (must start with `/`).

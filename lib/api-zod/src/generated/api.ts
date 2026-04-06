@@ -2422,6 +2422,15 @@ export const ReviewKycApplicationResponse = zod.object({
 });
 
 /**
+ * Accepts a multipart/form-data request with a single file field named "file". Stores the file privately in object storage and returns the internal object path. Requires authentication. Allowed MIME types: image/jpeg, image/png, image/webp, application/pdf. Maximum file size: 10 MB.
+
+ * @summary Upload a KYC identity document (multipart)
+ */
+export const UploadKycDocumentBody = zod.object({
+  file: zod.instanceof(File).describe("The identity document file to upload."),
+});
+
+/**
  * @summary Request a presigned URL for file upload
  */
 export const RequestUploadUrlBody = zod.object({

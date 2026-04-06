@@ -24,3 +24,5 @@ CREATE TABLE IF NOT EXISTS "investor_registrations" (
 );
 --> statement-breakpoint
 ALTER TABLE "notices" ADD COLUMN IF NOT EXISTS "target_user_id" text;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "investor_registrations_replit_user_id_idx" ON "investor_registrations" ("replit_user_id");
