@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Plus } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
 
@@ -22,11 +22,12 @@ function statusVariant(s: string) {
   return "outline";
 }
 
-const EMPTY: any = { investorId: "", residenceId: "", bedSpacesOwned: 1, purchaseDate: "", sourceType: "offering", amount: "", status: "active", notes: "" };
+type OwnershipFormState = { investorId: string; residenceId: string; bedSpacesOwned: number; purchaseDate: string; sourceType: string; amount: string; status: string; notes: string };
+const EMPTY: OwnershipFormState = { investorId: "", residenceId: "", bedSpacesOwned: 1, purchaseDate: "", sourceType: "offering", amount: "", status: "active", notes: "" };
 
 export default function Ownership() {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<OwnershipFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
   const { data: records, isLoading } = useListOwnershipRecords();
@@ -35,7 +36,7 @@ export default function Ownership() {
   const createOwnership = useCreateOwnershipRecord();
 
   const handleSave = async () => {
-    const payload = { ...form, investorId: parseInt(form.investorId), residenceId: parseInt(form.residenceId), bedSpacesOwned: parseInt(form.bedSpacesOwned), amount: form.amount ? parseFloat(form.amount) : null };
+    const payload = { ...form, investorId: parseInt(form.investorId), residenceId: parseInt(form.residenceId), amount: form.amount ? parseFloat(form.amount) : null };
     await createOwnership.mutateAsync({ data: payload });
     qc.invalidateQueries({ queryKey: getListOwnershipRecordsQueryKey() });
     setOpen(false);
@@ -100,7 +101,7 @@ export default function Ownership() {
                 <SelectContent>{residences?.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>Bed Spaces Owned</Label><Input type="number" min={1} value={form.bedSpacesOwned} onChange={(e) => setForm({ ...form, bedSpacesOwned: e.target.value })} data-testid="input-beds" /></div>
+            <div><Label>Bed Spaces Owned</Label><Input type="number" min={1} value={form.bedSpacesOwned} onChange={(e) => setForm({ ...form, bedSpacesOwned: parseInt(e.target.value) || 1 })} data-testid="input-beds" /></div>
             <div><Label>Purchase Date</Label><Input type="date" value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })} /></div>
             <div>
               <Label>Source Type</Label>

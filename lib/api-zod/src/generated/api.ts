@@ -1620,3 +1620,207 @@ export const GetNetPerformanceReportResponseItem = zod.object({
 export const GetNetPerformanceReportResponse = zod.array(
   GetNetPerformanceReportResponseItem,
 );
+
+/**
+ * @summary Vacant bed spaces report
+ */
+export const GetVacancyReportQueryParams = zod.object({
+  residenceId: zod.coerce.number().nullish(),
+});
+
+export const GetVacancyReportResponseItem = zod.object({
+  bedSpaceId: zod.number(),
+  residenceName: zod.string(),
+  roomNumber: zod.string().optional(),
+  displayLabel: zod.string(),
+  status: zod.string(),
+  isReserved: zod.boolean().optional(),
+  isUnderMaintenance: zod.boolean().optional(),
+});
+export const GetVacancyReportResponse = zod.array(GetVacancyReportResponseItem);
+
+/**
+ * @summary Room-equivalent ownership report
+ */
+export const GetRoomEquivalentReportQueryParams = zod.object({
+  residenceId: zod.coerce.number().nullish(),
+});
+
+export const GetRoomEquivalentReportResponseItem = zod.object({
+  investorId: zod.number().optional(),
+  investorName: zod.string(),
+  residenceName: zod.string(),
+  bedSpacesOwned: zod.number(),
+  roomEquivalentOwned: zod.number(),
+  ownershipSharePercent: zod.number().optional(),
+  status: zod.string(),
+});
+export const GetRoomEquivalentReportResponse = zod.array(
+  GetRoomEquivalentReportResponseItem,
+);
+
+/**
+ * @summary Investor statement report
+ */
+export const GetInvestorStatementReportQueryParams = zod.object({
+  residenceId: zod.coerce.number().nullish(),
+  periodId: zod.coerce.number().nullish(),
+});
+
+export const GetInvestorStatementReportResponseItem = zod.object({
+  investorName: zod.string(),
+  residenceName: zod.string(),
+  periodLabel: zod.string(),
+  bedSpacesOwned: zod.number(),
+  ownershipSharePercent: zod.number().optional(),
+  occupancyRate: zod.number().optional(),
+  grossRevenue: zod.number().optional(),
+  totalDeductions: zod.number().optional(),
+  netDistributable: zod.number().optional(),
+  investorAmount: zod.number(),
+  status: zod.string(),
+  generatedAt: zod.string().optional(),
+});
+export const GetInvestorStatementReportResponse = zod.array(
+  GetInvestorStatementReportResponseItem,
+);
+
+/**
+ * @summary Data import history report
+ */
+export const GetImportHistoryReportQueryParams = zod.object({
+  importType: zod.enum(["occupancy", "revenue", "expense"]).optional(),
+});
+
+export const GetImportHistoryReportResponseItem = zod.object({
+  id: zod.number(),
+  importType: zod.string(),
+  fileName: zod.string().nullish(),
+  totalRows: zod.number(),
+  successRows: zod.number(),
+  errorRows: zod.number(),
+  status: zod.string(),
+  createdAt: zod.string(),
+});
+export const GetImportHistoryReportResponse = zod.array(
+  GetImportHistoryReportResponseItem,
+);
+
+/**
+ * @summary Audit activity report
+ */
+export const getAuditActivityReportQueryLimitDefault = 100;
+
+export const GetAuditActivityReportQueryParams = zod.object({
+  entityType: zod.coerce.string().optional(),
+  limit: zod.coerce.number().default(getAuditActivityReportQueryLimitDefault),
+});
+
+export const GetAuditActivityReportResponseItem = zod.object({
+  id: zod.number(),
+  action: zod.string(),
+  entityType: zod.string(),
+  entityId: zod.string().nullish(),
+  userId: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const GetAuditActivityReportResponse = zod.array(
+  GetAuditActivityReportResponseItem,
+);
+
+/**
+ * @summary Get current authenticated user info
+ */
+export const GetAuthMeResponse = zod.object({
+  userId: zod.string().nullable(),
+  role: zod.string().nullable(),
+  sessionId: zod.string().nullish(),
+});
+
+/**
+ * @summary Get authenticated investor's portfolio
+ */
+export const GetMyPortfolioResponse = zod.object({
+  investorId: zod.number(),
+  investorName: zod.string(),
+  totalBedSpacesOwned: zod.number(),
+  roomEquivalentOwned: zod.number(),
+  residenceCount: zod.number(),
+  ownershipRecords: zod.array(
+    zod.object({
+      id: zod.number(),
+      investorId: zod.number(),
+      investorName: zod.string().nullish(),
+      residenceId: zod.number(),
+      residenceName: zod.string().nullish(),
+      offeringId: zod.number().nullish(),
+      bedSpacesOwned: zod.number(),
+      roomEquivalentOwned: zod.number(),
+      purchaseDate: zod.string(),
+      sourceType: zod.string(),
+      amount: zod.number().nullish(),
+      status: zod.string(),
+      notes: zod.string().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  latestStatements: zod.array(
+    zod.object({
+      id: zod.number(),
+      investorId: zod.number(),
+      investorName: zod.string().nullish(),
+      residenceId: zod.number(),
+      residenceName: zod.string().nullish(),
+      periodId: zod.number(),
+      periodLabel: zod.string().nullish(),
+      bedSpacesOwned: zod.number(),
+      roomEquivalentOwned: zod.number(),
+      ownershipSharePercent: zod.number(),
+      occupancyRate: zod.number(),
+      grossRevenue: zod.number(),
+      totalDeductions: zod.number(),
+      netDistributable: zod.number(),
+      investorAmount: zod.number(),
+      status: zod.string(),
+      generatedAt: zod.coerce.date(),
+      notes: zod.string().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get authenticated investor's statements
+ */
+export const GetMyStatementsResponseItem = zod.object({
+  id: zod.number(),
+  investorId: zod.number(),
+  investorName: zod.string().nullish(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  periodId: zod.number(),
+  periodLabel: zod.string().nullish(),
+  bedSpacesOwned: zod.number(),
+  roomEquivalentOwned: zod.number(),
+  ownershipSharePercent: zod.number(),
+  occupancyRate: zod.number(),
+  grossRevenue: zod.number(),
+  totalDeductions: zod.number(),
+  netDistributable: zod.number(),
+  investorAmount: zod.number(),
+  status: zod.string(),
+  generatedAt: zod.coerce.date(),
+  notes: zod.string().nullish(),
+});
+export const GetMyStatementsResponse = zod.array(GetMyStatementsResponseItem);
+
+/**
+ * @summary Get occupancy snapshots for authenticated investor's properties
+ */
+export const GetMyOccupancyResponseItem = zod.object({
+  residenceName: zod.string(),
+  reportingPeriod: zod.string(),
+  occupiedCount: zod.number(),
+  vacantCount: zod.number(),
+  occupancyRate: zod.number(),
+});
+export const GetMyOccupancyResponse = zod.array(GetMyOccupancyResponseItem);

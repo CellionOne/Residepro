@@ -14,8 +14,12 @@ import {
   investorStatementsTable,
   noticesTable,
   auditLogsTable,
+  type Residence,
+  type FinancialPeriod,
 } from "@workspace/db/schema";
 import { sql } from "drizzle-orm";
+
+type PeriodEntry = { residence: Residence; p2023: FinancialPeriod; p2024: FinancialPeriod };
 
 async function seed() {
   console.log("Seeding database...");
@@ -87,7 +91,7 @@ async function seed() {
 
   // ─── FLOORS, ROOMS & BED SPACES ──────────────────────────────────────────────
   const RESIDENCES = [nileHouse, cedarHall];
-  const allPeriods: any[] = [];
+  const allPeriods: PeriodEntry[] = [];
 
   for (const residence of RESIDENCES) {
     for (let f = 1; f <= 3; f++) {

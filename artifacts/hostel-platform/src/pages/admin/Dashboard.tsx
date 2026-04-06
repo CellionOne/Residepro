@@ -42,8 +42,8 @@ export function Dashboard() {
                 <XAxis dataKey="residenceName" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="occupiedCount" fill="hsl(var(--primary))" name="Occupied" />
-                <Bar dataKey="vacantCount" fill="hsl(var(--muted))" name="Vacant" />
+                <Bar dataKey="occupiedBedSpaces" fill="hsl(var(--primary))" name="Occupied" />
+                <Bar dataKey="vacantBedSpaces" fill="hsl(var(--muted))" name="Vacant" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

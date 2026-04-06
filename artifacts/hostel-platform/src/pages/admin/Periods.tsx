@@ -14,7 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar, Plus } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
 
@@ -42,12 +42,13 @@ function PeriodSummarySheet({ periodId, onClose }: { periodId: number; onClose: 
   );
 }
 
-const EMPTY: any = { residenceId: "", periodLabel: "", startDate: "", endDate: "", status: "active" };
+type PeriodFormState = { residenceId: string; periodLabel: string; startDate: string; endDate: string; status: string };
+const EMPTY: PeriodFormState = { residenceId: "", periodLabel: "", startDate: "", endDate: "", status: "active" };
 
 export default function Periods() {
   const [open, setOpen] = useState(false);
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null);
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<PeriodFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
   const { data: periods, isLoading } = useListFinancialPeriods();

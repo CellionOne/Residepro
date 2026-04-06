@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Play } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
 
@@ -28,7 +28,7 @@ export default function Statements() {
   const [residenceFilter, setResidenceFilter] = useState("all");
   const [generateOpen, setGenerateOpen] = useState(false);
   const [genForm, setGenForm] = useState({ periodId: "", residenceId: "" });
-  const [selectedStatement, setSelectedStatement] = useState<any>(null);
+  const [selectedStatement, setSelectedStatement] = useState<import("@workspace/api-client-react").InvestorStatement | null>(null);
 
   const qc = useQueryClient();
   const { data: statements, isLoading } = useListStatements({

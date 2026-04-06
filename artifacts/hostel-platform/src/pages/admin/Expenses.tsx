@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Receipt, Plus, CheckCircle, Trash2 } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
 
@@ -23,15 +23,16 @@ function statusVariant(s: string) {
   return "secondary";
 }
 
-const EMPTY: any = { residenceId: "", periodId: null, category: "maintenance", amount: "", recordDate: "", description: "" };
+type ExpenseFormState = { residenceId: string; periodId: string | null; category: string; amount: string; recordDate: string; description: string };
+const EMPTY: ExpenseFormState = { residenceId: "", periodId: null, category: "maintenance", amount: "", recordDate: "", description: "" };
 
 export default function Expenses() {
   const [residenceFilter, setResidenceFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState("all");
   const [open, setOpen] = useState(false);
-  const [approveDialog, setApproveDialog] = useState<any>(null);
+  const [approveDialog, setApproveDialog] = useState<{ id: number; category?: string; amount?: number | string | null } | null>(null);
   const [approvedBy, setApprovedBy] = useState("");
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<ExpenseFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
   const { data: residences } = useListResidences();

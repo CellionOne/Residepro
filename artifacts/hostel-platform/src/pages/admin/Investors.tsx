@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminLayout from "@/components/layout/AdminLayout";
-import { useListInvestors, useCreateInvestor, useUpdateInvestor, getListInvestorsQueryKey } from "@workspace/api-client-react";
+import { useListInvestors, useCreateInvestor, useUpdateInvestor, getListInvestorsQueryKey, type Investor } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function Investors() {
   const updateInvestor = useUpdateInvestor();
 
   const openCreate = () => { setEditingId(null); setForm({ ...EMPTY_FORM }); setOpen(true); };
-  const openEdit = (inv: any) => {
+  const openEdit = (inv: Investor) => {
     setEditingId(inv.id);
     setForm({ fullName: inv.fullName, email: inv.email, phone: inv.phone || "", address: inv.address || "", investorType: inv.investorType, organisationName: inv.organisationName || "", notes: inv.notes || "" });
     setOpen(true);

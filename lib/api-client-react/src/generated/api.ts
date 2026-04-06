@@ -19,6 +19,8 @@ import type {
 import type {
   ApproveExpenseBody,
   AuditLog,
+  AuditLogRow,
+  AuthMe,
   BedSpace,
   BedSpaceInventoryRow,
   CreateBedSpaceBody,
@@ -42,20 +44,28 @@ import type {
   Floor,
   GenerateInventoryResult,
   GenerateStatementBody,
+  GetAuditActivityReportParams,
   GetBedSpaceInventoryReportParams,
   GetExpenseReportParams,
+  GetImportHistoryReportParams,
   GetInvestorOwnershipReportParams,
+  GetInvestorStatementReportParams,
   GetNetPerformanceReportParams,
   GetOccupancyReportParams,
   GetResidenceSummaryReportParams,
   GetRevenueReportParams,
+  GetRoomEquivalentReportParams,
+  GetVacancyReportParams,
   HealthStatus,
   ImportBatch,
+  ImportHistoryReportRow,
   ImportResult,
   Investor,
+  InvestorOccupancyRow,
   InvestorOwnershipRow,
   InvestorPortfolio,
   InvestorStatement,
+  InvestorStatementReportRow,
   ListAuditLogsParams,
   ListBedSpacesParams,
   ListExpenseRecordsParams,
@@ -79,6 +89,7 @@ import type {
   RevenueRecord,
   RevenueReportRow,
   Room,
+  RoomEquivalentReportRow,
   UpdateBedSpaceBody,
   UpdateExpenseRecordBody,
   UpdateFinancialPeriodBody,
@@ -92,6 +103,7 @@ import type {
   UpdateRevenueRecordBody,
   UpdateRoomBody,
   UpdateStatementBody,
+  VacancyReportRow,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -6675,6 +6687,808 @@ export function useGetNetPerformanceReport<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetNetPerformanceReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Vacant bed spaces report
+ */
+export const getGetVacancyReportUrl = (params?: GetVacancyReportParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/vacancy?${stringifiedParams}`
+    : `/api/reports/vacancy`;
+};
+
+export const getVacancyReport = async (
+  params?: GetVacancyReportParams,
+  options?: RequestInit,
+): Promise<VacancyReportRow[]> => {
+  return customFetch<VacancyReportRow[]>(getGetVacancyReportUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetVacancyReportQueryKey = (
+  params?: GetVacancyReportParams,
+) => {
+  return [`/api/reports/vacancy`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetVacancyReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getVacancyReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetVacancyReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getVacancyReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetVacancyReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getVacancyReport>>
+  > = ({ signal }) => getVacancyReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getVacancyReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetVacancyReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getVacancyReport>>
+>;
+export type GetVacancyReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Vacant bed spaces report
+ */
+
+export function useGetVacancyReport<
+  TData = Awaited<ReturnType<typeof getVacancyReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetVacancyReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getVacancyReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetVacancyReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Room-equivalent ownership report
+ */
+export const getGetRoomEquivalentReportUrl = (
+  params?: GetRoomEquivalentReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/room-equivalent?${stringifiedParams}`
+    : `/api/reports/room-equivalent`;
+};
+
+export const getRoomEquivalentReport = async (
+  params?: GetRoomEquivalentReportParams,
+  options?: RequestInit,
+): Promise<RoomEquivalentReportRow[]> => {
+  return customFetch<RoomEquivalentReportRow[]>(
+    getGetRoomEquivalentReportUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRoomEquivalentReportQueryKey = (
+  params?: GetRoomEquivalentReportParams,
+) => {
+  return [`/api/reports/room-equivalent`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetRoomEquivalentReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoomEquivalentReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetRoomEquivalentReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoomEquivalentReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRoomEquivalentReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRoomEquivalentReport>>
+  > = ({ signal }) =>
+    getRoomEquivalentReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoomEquivalentReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoomEquivalentReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoomEquivalentReport>>
+>;
+export type GetRoomEquivalentReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Room-equivalent ownership report
+ */
+
+export function useGetRoomEquivalentReport<
+  TData = Awaited<ReturnType<typeof getRoomEquivalentReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetRoomEquivalentReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoomEquivalentReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoomEquivalentReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Investor statement report
+ */
+export const getGetInvestorStatementReportUrl = (
+  params?: GetInvestorStatementReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/investor-statement?${stringifiedParams}`
+    : `/api/reports/investor-statement`;
+};
+
+export const getInvestorStatementReport = async (
+  params?: GetInvestorStatementReportParams,
+  options?: RequestInit,
+): Promise<InvestorStatementReportRow[]> => {
+  return customFetch<InvestorStatementReportRow[]>(
+    getGetInvestorStatementReportUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetInvestorStatementReportQueryKey = (
+  params?: GetInvestorStatementReportParams,
+) => {
+  return [
+    `/api/reports/investor-statement`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetInvestorStatementReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInvestorStatementReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetInvestorStatementReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInvestorStatementReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetInvestorStatementReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getInvestorStatementReport>>
+  > = ({ signal }) =>
+    getInvestorStatementReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInvestorStatementReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetInvestorStatementReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInvestorStatementReport>>
+>;
+export type GetInvestorStatementReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Investor statement report
+ */
+
+export function useGetInvestorStatementReport<
+  TData = Awaited<ReturnType<typeof getInvestorStatementReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetInvestorStatementReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInvestorStatementReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetInvestorStatementReportQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Data import history report
+ */
+export const getGetImportHistoryReportUrl = (
+  params?: GetImportHistoryReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/import-history?${stringifiedParams}`
+    : `/api/reports/import-history`;
+};
+
+export const getImportHistoryReport = async (
+  params?: GetImportHistoryReportParams,
+  options?: RequestInit,
+): Promise<ImportHistoryReportRow[]> => {
+  return customFetch<ImportHistoryReportRow[]>(
+    getGetImportHistoryReportUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetImportHistoryReportQueryKey = (
+  params?: GetImportHistoryReportParams,
+) => {
+  return [`/api/reports/import-history`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetImportHistoryReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getImportHistoryReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetImportHistoryReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getImportHistoryReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetImportHistoryReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getImportHistoryReport>>
+  > = ({ signal }) =>
+    getImportHistoryReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getImportHistoryReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetImportHistoryReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getImportHistoryReport>>
+>;
+export type GetImportHistoryReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Data import history report
+ */
+
+export function useGetImportHistoryReport<
+  TData = Awaited<ReturnType<typeof getImportHistoryReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetImportHistoryReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getImportHistoryReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetImportHistoryReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Audit activity report
+ */
+export const getGetAuditActivityReportUrl = (
+  params?: GetAuditActivityReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/audit-activity?${stringifiedParams}`
+    : `/api/reports/audit-activity`;
+};
+
+export const getAuditActivityReport = async (
+  params?: GetAuditActivityReportParams,
+  options?: RequestInit,
+): Promise<AuditLogRow[]> => {
+  return customFetch<AuditLogRow[]>(getGetAuditActivityReportUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAuditActivityReportQueryKey = (
+  params?: GetAuditActivityReportParams,
+) => {
+  return [`/api/reports/audit-activity`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetAuditActivityReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuditActivityReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAuditActivityReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAuditActivityReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetAuditActivityReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAuditActivityReport>>
+  > = ({ signal }) =>
+    getAuditActivityReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAuditActivityReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAuditActivityReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAuditActivityReport>>
+>;
+export type GetAuditActivityReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Audit activity report
+ */
+
+export function useGetAuditActivityReport<
+  TData = Awaited<ReturnType<typeof getAuditActivityReport>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAuditActivityReportParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAuditActivityReport>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAuditActivityReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get current authenticated user info
+ */
+export const getGetAuthMeUrl = () => {
+  return `/api/auth/me`;
+};
+
+export const getAuthMe = async (options?: RequestInit): Promise<AuthMe> => {
+  return customFetch<AuthMe>(getGetAuthMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAuthMeQueryKey = () => {
+  return [`/api/auth/me`] as const;
+};
+
+export const getGetAuthMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuthMe>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getAuthMe>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAuthMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthMe>>> = ({
+    signal,
+  }) => getAuthMe({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthMe>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAuthMeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAuthMe>>
+>;
+export type GetAuthMeQueryError = ErrorType<void>;
+
+/**
+ * @summary Get current authenticated user info
+ */
+
+export function useGetAuthMe<
+  TData = Awaited<ReturnType<typeof getAuthMe>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getAuthMe>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAuthMeQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get authenticated investor's portfolio
+ */
+export const getGetMyPortfolioUrl = () => {
+  return `/api/investor/me/portfolio`;
+};
+
+export const getMyPortfolio = async (
+  options?: RequestInit,
+): Promise<InvestorPortfolio> => {
+  return customFetch<InvestorPortfolio>(getGetMyPortfolioUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyPortfolioQueryKey = () => {
+  return [`/api/investor/me/portfolio`] as const;
+};
+
+export const getGetMyPortfolioQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyPortfolio>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPortfolio>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyPortfolioQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyPortfolio>>> = ({
+    signal,
+  }) => getMyPortfolio({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPortfolio>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyPortfolioQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyPortfolio>>
+>;
+export type GetMyPortfolioQueryError = ErrorType<void>;
+
+/**
+ * @summary Get authenticated investor's portfolio
+ */
+
+export function useGetMyPortfolio<
+  TData = Awaited<ReturnType<typeof getMyPortfolio>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPortfolio>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyPortfolioQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get authenticated investor's statements
+ */
+export const getGetMyStatementsUrl = () => {
+  return `/api/investor/me/statements`;
+};
+
+export const getMyStatements = async (
+  options?: RequestInit,
+): Promise<InvestorStatement[]> => {
+  return customFetch<InvestorStatement[]>(getGetMyStatementsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyStatementsQueryKey = () => {
+  return [`/api/investor/me/statements`] as const;
+};
+
+export const getGetMyStatementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyStatements>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyStatements>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyStatementsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyStatements>>> = ({
+    signal,
+  }) => getMyStatements({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyStatements>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyStatementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyStatements>>
+>;
+export type GetMyStatementsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get authenticated investor's statements
+ */
+
+export function useGetMyStatements<
+  TData = Awaited<ReturnType<typeof getMyStatements>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyStatements>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyStatementsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get occupancy snapshots for authenticated investor's properties
+ */
+export const getGetMyOccupancyUrl = () => {
+  return `/api/investor/me/occupancy`;
+};
+
+export const getMyOccupancy = async (
+  options?: RequestInit,
+): Promise<InvestorOccupancyRow[]> => {
+  return customFetch<InvestorOccupancyRow[]>(getGetMyOccupancyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyOccupancyQueryKey = () => {
+  return [`/api/investor/me/occupancy`] as const;
+};
+
+export const getGetMyOccupancyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyOccupancy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyOccupancy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyOccupancyQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyOccupancy>>> = ({
+    signal,
+  }) => getMyOccupancy({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyOccupancy>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyOccupancyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyOccupancy>>
+>;
+export type GetMyOccupancyQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get occupancy snapshots for authenticated investor's properties
+ */
+
+export function useGetMyOccupancy<
+  TData = Awaited<ReturnType<typeof getMyOccupancy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyOccupancy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyOccupancyQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

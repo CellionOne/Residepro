@@ -23,7 +23,7 @@ export default function BedSpaces() {
   const [residenceId, setResidenceId] = useState<string>("all");
   const [roomId, setRoomId] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [editingBed, setEditingBed] = useState<any>(null);
+  const [editingBed, setEditingBed] = useState<{ id: number; status: string; isSaleable: boolean; isReserved: boolean; isUnderMaintenance: boolean } | null>(null);
   const [editForm, setEditForm] = useState({ status: "", isSaleable: true, isReserved: false, isUnderMaintenance: false });
 
   const qc = useQueryClient();
@@ -36,7 +36,7 @@ export default function BedSpaces() {
   });
   const updateBedSpace = useUpdateBedSpace();
 
-  const openEdit = (bed: any) => {
+  const openEdit = (bed: { id: number; status: string; isSaleable: boolean; isReserved: boolean; isUnderMaintenance: boolean }) => {
     setEditingBed(bed);
     setEditForm({ status: bed.status, isSaleable: bed.isSaleable, isReserved: bed.isReserved, isUnderMaintenance: bed.isUnderMaintenance });
   };

@@ -14,18 +14,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreditCard, Plus, Trash2 } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
 
-const EMPTY: any = { residenceId: "", periodId: null, category: "rental", amount: "", status: "confirmed", recordDate: "", description: "", notes: "" };
+type RevenueFormState = { residenceId: string; periodId: string | null; category: string; amount: string; status: string; recordDate: string; description: string; notes: string; sourceType: string };
+const EMPTY: RevenueFormState = { residenceId: "", periodId: null, category: "rental", amount: "", status: "confirmed", recordDate: "", description: "", notes: "", sourceType: "manual" };
 
 export default function Revenue() {
   const [residenceFilter, setResidenceFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<RevenueFormState>({ ...EMPTY });
   const [csvData, setCsvData] = useState("");
   const [csvResidenceId, setCsvResidenceId] = useState("");
   const [csvPeriodId, setCsvPeriodId] = useState("");

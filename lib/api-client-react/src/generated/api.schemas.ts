@@ -867,6 +867,75 @@ export interface NetPerformanceRow {
   revenuePerBedSpace: number;
 }
 
+export interface VacancyReportRow {
+  bedSpaceId: number;
+  residenceName: string;
+  roomNumber?: string;
+  displayLabel: string;
+  status: string;
+  isReserved?: boolean;
+  isUnderMaintenance?: boolean;
+}
+
+export interface RoomEquivalentReportRow {
+  investorId?: number;
+  investorName: string;
+  residenceName: string;
+  bedSpacesOwned: number;
+  roomEquivalentOwned: number;
+  ownershipSharePercent?: number;
+  status: string;
+}
+
+export interface InvestorStatementReportRow {
+  investorName: string;
+  residenceName: string;
+  periodLabel: string;
+  bedSpacesOwned: number;
+  ownershipSharePercent?: number;
+  occupancyRate?: number;
+  grossRevenue?: number;
+  totalDeductions?: number;
+  netDistributable?: number;
+  investorAmount: number;
+  status: string;
+  generatedAt?: string;
+}
+
+export interface ImportHistoryReportRow {
+  id: number;
+  importType: string;
+  fileName?: string | null;
+  totalRows: number;
+  successRows: number;
+  errorRows: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface AuditLogRow {
+  id: number;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  userId?: string | null;
+  createdAt: string;
+}
+
+export interface AuthMe {
+  userId: string | null;
+  role: string | null;
+  sessionId?: string | null;
+}
+
+export interface InvestorOccupancyRow {
+  residenceName: string;
+  reportingPeriod: string;
+  occupiedCount: number;
+  vacantCount: number;
+  occupancyRate: number;
+}
+
 export type ListRoomsParams = {
   /**
    * @nullable
@@ -1049,4 +1118,47 @@ export type GetNetPerformanceReportParams = {
    * @nullable
    */
   periodId?: number | null;
+};
+
+export type GetVacancyReportParams = {
+  /**
+   * @nullable
+   */
+  residenceId?: number | null;
+};
+
+export type GetRoomEquivalentReportParams = {
+  /**
+   * @nullable
+   */
+  residenceId?: number | null;
+};
+
+export type GetInvestorStatementReportParams = {
+  /**
+   * @nullable
+   */
+  residenceId?: number | null;
+  /**
+   * @nullable
+   */
+  periodId?: number | null;
+};
+
+export type GetImportHistoryReportParams = {
+  importType?: GetImportHistoryReportImportType;
+};
+
+export type GetImportHistoryReportImportType =
+  (typeof GetImportHistoryReportImportType)[keyof typeof GetImportHistoryReportImportType];
+
+export const GetImportHistoryReportImportType = {
+  occupancy: "occupancy",
+  revenue: "revenue",
+  expense: "expense",
+} as const;
+
+export type GetAuditActivityReportParams = {
+  entityType?: string;
+  limit?: number;
 };

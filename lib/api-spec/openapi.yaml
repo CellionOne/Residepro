@@ -1547,6 +1547,176 @@ paths:
                 items:
                   $ref: "#/components/schemas/NetPerformanceRow"
 
+  /reports/vacancy:
+    get:
+      operationId: getVacancyReport
+      tags: [reports]
+      summary: Vacant bed spaces report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VacancyReportRow"
+
+  /reports/room-equivalent:
+    get:
+      operationId: getRoomEquivalentReport
+      tags: [reports]
+      summary: Room-equivalent ownership report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoomEquivalentReportRow"
+
+  /reports/investor-statement:
+    get:
+      operationId: getInvestorStatementReport
+      tags: [reports]
+      summary: Investor statement report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorStatementReportRow"
+
+  /reports/import-history:
+    get:
+      operationId: getImportHistoryReport
+      tags: [reports]
+      summary: Data import history report
+      parameters:
+        - name: importType
+          in: query
+          schema:
+            type: string
+            enum: [occupancy, revenue, expense]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportHistoryReportRow"
+
+  /reports/audit-activity:
+    get:
+      operationId: getAuditActivityReport
+      tags: [reports]
+      summary: Audit activity report
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLogRow"
+
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      tags: [auth]
+      summary: Get current authenticated user info
+      responses:
+        "200":
+          description: Authenticated user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthMe"
+        "401":
+          description: Unauthorized
+
+  /investor/me/portfolio:
+    get:
+      operationId: getMyPortfolio
+      tags: [investor-portal]
+      summary: Get authenticated investor's portfolio
+      responses:
+        "200":
+          description: Portfolio data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvestorPortfolio"
+        "404":
+          description: Investor profile not found
+
+  /investor/me/statements:
+    get:
+      operationId: getMyStatements
+      tags: [investor-portal]
+      summary: Get authenticated investor's statements
+      responses:
+        "200":
+          description: Statements list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorStatement"
+
+  /investor/me/occupancy:
+    get:
+      operationId: getMyOccupancy
+      tags: [investor-portal]
+      summary: Get occupancy snapshots for authenticated investor's properties
+      responses:
+        "200":
+          description: Occupancy data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorOccupancyRow"
+
 components:
   schemas:
     HealthStatus:
@@ -3158,3 +3328,173 @@ components:
         - netRevenue
         - occupancyRate
         - revenuePerBedSpace
+
+    VacancyReportRow:
+      type: object
+      properties:
+        bedSpaceId:
+          type: integer
+        residenceName:
+          type: string
+        roomNumber:
+          type: string
+        displayLabel:
+          type: string
+        status:
+          type: string
+        isReserved:
+          type: boolean
+        isUnderMaintenance:
+          type: boolean
+      required:
+        - bedSpaceId
+        - residenceName
+        - displayLabel
+        - status
+
+    RoomEquivalentReportRow:
+      type: object
+      properties:
+        investorId:
+          type: integer
+        investorName:
+          type: string
+        residenceName:
+          type: string
+        bedSpacesOwned:
+          type: integer
+        roomEquivalentOwned:
+          type: number
+        ownershipSharePercent:
+          type: number
+        status:
+          type: string
+      required:
+        - investorName
+        - residenceName
+        - bedSpacesOwned
+        - roomEquivalentOwned
+        - status
+
+    InvestorStatementReportRow:
+      type: object
+      properties:
+        investorName:
+          type: string
+        residenceName:
+          type: string
+        periodLabel:
+          type: string
+        bedSpacesOwned:
+          type: integer
+        ownershipSharePercent:
+          type: number
+        occupancyRate:
+          type: number
+        grossRevenue:
+          type: number
+        totalDeductions:
+          type: number
+        netDistributable:
+          type: number
+        investorAmount:
+          type: number
+        status:
+          type: string
+        generatedAt:
+          type: string
+      required:
+        - investorName
+        - residenceName
+        - periodLabel
+        - bedSpacesOwned
+        - investorAmount
+        - status
+
+    ImportHistoryReportRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        importType:
+          type: string
+        fileName:
+          type: string
+          nullable: true
+        totalRows:
+          type: integer
+        successRows:
+          type: integer
+        errorRows:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - importType
+        - totalRows
+        - successRows
+        - errorRows
+        - status
+        - createdAt
+
+    AuditLogRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+          nullable: true
+        userId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - action
+        - entityType
+        - createdAt
+
+    AuthMe:
+      type: object
+      properties:
+        userId:
+          type: string
+          nullable: true
+        role:
+          type: string
+          nullable: true
+        sessionId:
+          type: string
+          nullable: true
+      required:
+        - userId
+        - role
+
+    InvestorOccupancyRow:
+      type: object
+      properties:
+        residenceName:
+          type: string
+        reportingPeriod:
+          type: string
+        occupiedCount:
+          type: integer
+        vacantCount:
+          type: integer
+        occupancyRate:
+          type: number
+      required:
+        - residenceName
+        - reportingPeriod
+        - occupiedCount
+        - vacantCount
+        - occupancyRate

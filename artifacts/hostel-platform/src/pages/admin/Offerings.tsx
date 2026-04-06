@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminLayout from "@/components/layout/AdminLayout";
-import { useListOfferings, useCreateOffering, useUpdateOffering, useListResidences, getListOfferingsQueryKey } from "@workspace/api-client-react";
+import { useListOfferings, useCreateOffering, useUpdateOffering, useListResidences, getListOfferingsQueryKey, type Offering } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Briefcase, Plus } from "lucide-react";
 
-function currency(n: any) {
+function currency(n: number | string | null | undefined) {
   const num = parseFloat(String(n || 0));
   return num.toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
 }
@@ -24,12 +24,13 @@ function statusVariant(s: string) {
   return "outline";
 }
 
-const EMPTY: any = { name: "", residenceId: "", totalBedSpacesAvailable: 0, excoQuota: 0, publicQuota: 0, bedsPerRoomRef: 6, unitPricePlaceholder: null, status: "open", openingDate: "", closingDate: "", notes: "" };
+type OfferingFormState = { name: string; residenceId: string; totalBedSpacesAvailable: number; excoQuota: number; publicQuota: number; bedsPerRoomRef: number; unitPricePlaceholder: number | null; status: string; openingDate: string; closingDate: string; notes: string };
+const EMPTY: OfferingFormState = { name: "", residenceId: "", totalBedSpacesAvailable: 0, excoQuota: 0, publicQuota: 0, bedsPerRoomRef: 6, unitPricePlaceholder: null, status: "open", openingDate: "", closingDate: "", notes: "" };
 
 export default function Offerings() {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<OfferingFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
   const { data: offerings, isLoading } = useListOfferings();
@@ -38,14 +39,14 @@ export default function Offerings() {
   const updateOffering = useUpdateOffering();
 
   const openCreate = () => { setEditingId(null); setForm({ ...EMPTY }); setOpen(true); };
-  const openEdit = (o: any) => {
+  const openEdit = (o: Offering) => {
     setEditingId(o.id);
-    setForm({ name: o.name, residenceId: String(o.residenceId), totalBedSpacesAvailable: o.totalBedSpacesAvailable, excoQuota: o.excoQuota, publicQuota: o.publicQuota, bedsPerRoomRef: o.bedsPerRoomRef, unitPricePlaceholder: o.unitPricePlaceholder, status: o.status, openingDate: o.openingDate || "", closingDate: o.closingDate || "", notes: o.notes || "" });
+    setForm({ name: o.name, residenceId: String(o.residenceId), totalBedSpacesAvailable: o.totalBedSpacesAvailable, excoQuota: o.excoQuota, publicQuota: o.publicQuota, bedsPerRoomRef: o.bedsPerRoomRef, unitPricePlaceholder: o.unitPricePlaceholder ?? null, status: o.status, openingDate: o.openingDate ?? "", closingDate: o.closingDate ?? "", notes: o.notes ?? "" });
     setOpen(true);
   };
 
   const handleSave = async () => {
-    const payload = { ...form, residenceId: parseInt(form.residenceId), totalBedSpacesAvailable: parseInt(form.totalBedSpacesAvailable), excoQuota: parseInt(form.excoQuota), publicQuota: parseInt(form.publicQuota), bedsPerRoomRef: parseInt(form.bedsPerRoomRef), unitPricePlaceholder: form.unitPricePlaceholder ? parseFloat(form.unitPricePlaceholder) : null };
+    const payload = { ...form, residenceId: parseInt(form.residenceId) };
     if (editingId) {
       await updateOffering.mutateAsync({ id: editingId, data: payload });
     } else {
@@ -111,11 +112,11 @@ export default function Offerings() {
                 <SelectContent>{residences?.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>Total Bed Spaces</Label><Input type="number" value={form.totalBedSpacesAvailable} onChange={(e) => setForm({ ...form, totalBedSpacesAvailable: e.target.value })} /></div>
-            <div><Label>Exco Quota</Label><Input type="number" value={form.excoQuota} onChange={(e) => setForm({ ...form, excoQuota: e.target.value })} /></div>
-            <div><Label>Public Quota</Label><Input type="number" value={form.publicQuota} onChange={(e) => setForm({ ...form, publicQuota: e.target.value })} /></div>
-            <div><Label>Beds Per Room Ref</Label><Input type="number" value={form.bedsPerRoomRef} onChange={(e) => setForm({ ...form, bedsPerRoomRef: e.target.value })} /></div>
-            <div><Label>Unit Price (GHS)</Label><Input type="number" value={form.unitPricePlaceholder || ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value })} /></div>
+            <div><Label>Total Bed Spaces</Label><Input type="number" value={form.totalBedSpacesAvailable} onChange={(e) => setForm({ ...form, totalBedSpacesAvailable: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Exco Quota</Label><Input type="number" value={form.excoQuota} onChange={(e) => setForm({ ...form, excoQuota: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Public Quota</Label><Input type="number" value={form.publicQuota} onChange={(e) => setForm({ ...form, publicQuota: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Beds Per Room Ref</Label><Input type="number" value={form.bedsPerRoomRef} onChange={(e) => setForm({ ...form, bedsPerRoomRef: parseInt(e.target.value) || 6 })} /></div>
+            <div><Label>Unit Price (GHS)</Label><Input type="number" value={form.unitPricePlaceholder ?? ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value ? parseFloat(e.target.value) : null })} /></div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>

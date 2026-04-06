@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminLayout from "@/components/layout/AdminLayout";
-import { useListNotices, useCreateNotice, useUpdateNotice, useDeleteNotice, getListNoticesQueryKey } from "@workspace/api-client-react";
+import { useListNotices, useCreateNotice, useUpdateNotice, useDeleteNotice, getListNoticesQueryKey, type Notice } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,12 +19,13 @@ function statusVariant(s: string) {
   return "secondary";
 }
 
-const EMPTY: any = { title: "", content: "", targetRole: "all", status: "draft", publishedAt: "" };
+type NoticeFormState = { title: string; content: string; targetRole: string; status: string; publishedAt: string };
+const EMPTY: NoticeFormState = { title: "", content: "", targetRole: "all", status: "draft", publishedAt: "" };
 
 export default function Notices() {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState<any>({ ...EMPTY });
+  const [form, setForm] = useState<NoticeFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
   const { data: notices, isLoading } = useListNotices();
@@ -33,9 +34,9 @@ export default function Notices() {
   const deleteNotice = useDeleteNotice();
 
   const openCreate = () => { setEditingId(null); setForm({ ...EMPTY }); setOpen(true); };
-  const openEdit = (n: any) => {
+  const openEdit = (n: Notice) => {
     setEditingId(n.id);
-    setForm({ title: n.title, content: n.content, targetRole: n.targetRole || "all", status: n.status, publishedAt: n.publishedAt || "" });
+    setForm({ title: n.title, content: n.content, targetRole: n.targetRole ?? "all", status: n.status, publishedAt: n.publishedAt ?? "" });
     setOpen(true);
   };
 
