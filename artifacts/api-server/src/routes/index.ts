@@ -67,15 +67,26 @@ router.use("/statements",  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMI
 router.use("/notices",     requireRoles(...ADMIN_ROLES));
 router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
 router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
-router.use("/investor",    requireRoles(ROLES.INVESTOR));
-// KYC verification gate: investor portal routes require a verified KYC registration.
-// Exemptions: POST /investor/register (submit KYC) and GET /investor/me/registration (check status).
-router.use("/investor", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+// KYC self-service endpoints: any authenticated user may submit or check their registration.
+// POST /investor/register  — submit KYC (any authenticated user)
+// GET  /investor/me/registration — check KYC status (any authenticated user)
+// All other /investor/* routes require investor role AND verified KYC.
+router.use("/investor", (req: Request, res: Response, next: NextFunction) => {
   const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
-  const isKycExempt =
+  const isKycSelfService =
     (req.method === "POST" && cleanPath === "/register") ||
     (req.method === "GET" && cleanPath === "/me/registration");
-  if (isKycExempt) { next(); return; }
+  if (isKycSelfService) { next(); return; }
+  // All other investor routes: require investor role
+  return requireRoles(ROLES.INVESTOR)(req, res, next);
+});
+// KYC verification gate for non-exempt investor routes
+router.use("/investor", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
+  const isKycSelfService =
+    (req.method === "POST" && cleanPath === "/register") ||
+    (req.method === "GET" && cleanPath === "/me/registration");
+  if (isKycSelfService) { next(); return; }
 
   try {
     const rows = await db
