@@ -61,12 +61,21 @@ async function seedDemoUsers() {
 
   console.log("\n🌱  Seeding demo user accounts...\n");
 
-  // Look up first seeded investor to link with the investor demo account
+  // Look up the investor record to link with the investor demo account
   const [kwameMensah] = await db
     .select()
     .from(investorsTable)
     .where(eq(investorsTable.fullName, "Kwame Mensah"))
     .limit(1);
+
+  if (!kwameMensah) {
+    console.warn(
+      "⚠️   WARNING: Investor record for 'Kwame Mensah' not found in the database.\n" +
+      "    The investor demo account will be created in Clerk but will NOT be linked to\n" +
+      "    an investor portfolio. Run `pnpm seed` first to populate the investors table,\n" +
+      "    then re-run this script."
+    );
+  }
 
   const results: { role: string; email: string; status: string; clerkUserId: string }[] = [];
 
@@ -80,12 +89,12 @@ async function seedDemoUsers() {
       const user = existing.data[0];
       clerkUserId = user.id;
 
-      // Update public_metadata to ensure role is correct
+      // Always refresh public_metadata to guarantee role is correct
       await clerk.users.updateUserMetadata(clerkUserId, {
         publicMetadata: { role: demo.role },
       });
 
-      results.push({ role: demo.role, email: demo.email, status: "updated", clerkUserId });
+      results.push({ role: demo.role, email: demo.email, status: "skipped", clerkUserId });
     } else {
       // Create the user in Clerk
       const created = await clerk.users.createUser({
@@ -122,7 +131,8 @@ async function seedDemoUsers() {
       });
     }
 
-    // If this is the investor account, link the investor record via clerkUserId
+    // Link the investor demo account to the Kwame Mensah investor record via clerkUserId.
+    // This is required for resolveInvestorByClerkId() in investor-portal routes to work.
     if (demo.role === "investor" && kwameMensah) {
       await db
         .update(investorsTable)
@@ -134,7 +144,10 @@ async function seedDemoUsers() {
   // Print credential summary
   const pad = (s: string, n: number) => s.padEnd(n);
   const line = "─".repeat(82);
-  console.log(`\n✅  Demo accounts ready!\n`);
+  const created = results.filter((r) => r.status === "created").length;
+  const skipped = results.filter((r) => r.status === "skipped").length;
+
+  console.log(`\n✅  ${results.length}/6 accounts processed (${created} created, ${skipped} already existed)\n`);
   console.log(line);
   console.log(
     `${pad("Role", 22)} ${pad("Email", 34)} ${pad("Password", 16)} Status`
@@ -146,7 +159,13 @@ async function seedDemoUsers() {
     );
   }
   console.log(line);
-  console.log(`\nAll accounts use the password: ${DEMO_PASSWORD}\n`);
+  console.log(`\nAll accounts use the password: ${DEMO_PASSWORD}`);
+  if (!kwameMensah) {
+    console.log(`\n⚠️   Investor linkage SKIPPED — run \`pnpm seed\` first then re-run this script.`);
+  } else {
+    console.log(`✅  Investor demo account linked to Kwame Mensah (investors table).`);
+  }
+  console.log();
 
   process.exit(0);
 }
