@@ -122,11 +122,11 @@ async function seedDemoUsers() {
       });
     }
 
-    // If this is the investor account, update the investor record email too
+    // If this is the investor account, link the investor record via clerkUserId
     if (demo.role === "investor" && kwameMensah) {
       await db
         .update(investorsTable)
-        .set({ email: demo.email })
+        .set({ clerkUserId, email: demo.email })
         .where(eq(investorsTable.id, kwameMensah.id));
     }
   }
