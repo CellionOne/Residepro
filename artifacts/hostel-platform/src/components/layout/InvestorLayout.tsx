@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 
 const NAV = [
-  { to: "/investor", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/investor/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/investor/portfolio", label: "My Portfolio", icon: TrendingUp },
   { to: "/investor/statements", label: "Statements", icon: FileText },
 ];
@@ -33,7 +33,7 @@ export default function InvestorLayout({ children }: { children: React.ReactNode
         <Separator />
         <nav className="flex-1 px-3 py-4 space-y-1">
           {NAV.map(({ to, label, icon: Icon }) => {
-            const isActive = to === "/investor" ? location === to : location.startsWith(to);
+            const isActive = location === to || location.startsWith(to + "/");
             return (
               <Link
                 key={to}

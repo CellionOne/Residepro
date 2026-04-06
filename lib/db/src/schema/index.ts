@@ -14,3 +14,4 @@ export * from "./notices";
 export * from "./audit";
 export * from "./users";
 export * from "./system-settings";
+export * from "./roles";

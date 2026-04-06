@@ -25,6 +25,8 @@ import Notices from "@/pages/admin/Notices";
 import Audit from "@/pages/admin/Audit";
 import Settings from "@/pages/admin/Settings";
 import InvestorDashboard from "@/pages/investor/InvestorDashboard";
+import InvestorPortfolio from "@/pages/investor/InvestorPortfolio";
+import InvestorStatements from "@/pages/investor/InvestorStatements";
 
 const queryClient = new QueryClient();
 
@@ -223,6 +225,14 @@ function ClerkProviderWithRoutes() {
 
           <Route path="/investor/dashboard">
             <RoleGuard component={InvestorDashboard} allowedRoles={INVESTOR_ROLES} />
+          </Route>
+
+          <Route path="/investor/portfolio">
+            <RoleGuard component={InvestorPortfolio} allowedRoles={INVESTOR_ROLES} />
+          </Route>
+
+          <Route path="/investor/statements">
+            <RoleGuard component={InvestorStatements} allowedRoles={INVESTOR_ROLES} />
           </Route>
 
           <Route component={NotFound} />

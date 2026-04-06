@@ -985,6 +985,25 @@ export interface UpsertSettingBody {
   category?: string;
 }
 
+export interface RoleRecord {
+  id: number;
+  name: string;
+  displayName: string;
+  description?: string | null;
+  isSystem: boolean;
+  permissions?: string[] | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateRoleBody {
+  name: string;
+  displayName: string;
+  description?: string | null;
+  isSystem?: boolean;
+  permissions?: string[] | null;
+}
+
 export type ListRoomsParams = {
   /**
    * @nullable

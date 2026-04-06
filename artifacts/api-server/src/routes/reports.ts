@@ -486,4 +486,32 @@ router.get("/reports/audit-activity", async (req, res): Promise<void> => {
   }
 });
 
+const CSV_TEMPLATES: Record<string, { headers: string[]; example: string[] }> = {
+  occupancy: {
+    headers: ["residenceId", "roomId", "bedSpaceId", "reportingPeriod", "status", "occupantId", "recordedAt"],
+    example: ["1", "10", "100", "2024/2025 Academic Year", "occupied", "STU-001", "2024-09-01"],
+  },
+  revenue: {
+    headers: ["residenceId", "periodId", "category", "amount", "recordDate", "description"],
+    example: ["1", "5", "rent", "15000.00", "2024-10-01", "October rent collection"],
+  },
+  expense: {
+    headers: ["residenceId", "periodId", "category", "amount", "recordDate", "description"],
+    example: ["1", "5", "maintenance", "2500.00", "2024-10-15", "Plumbing repair"],
+  },
+};
+
+router.get("/templates/:type", (req, res): void => {
+  const { type } = req.params;
+  const template = CSV_TEMPLATES[type];
+  if (!template) {
+    res.status(404).json({ error: `No template found for type '${type}'. Valid types: ${Object.keys(CSV_TEMPLATES).join(", ")}` });
+    return;
+  }
+  const csvLines = [template.headers.join(","), template.example.join(",")];
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", `attachment; filename="${type}-template.csv"`);
+  res.send(csvLines.join("\r\n") + "\r\n");
+});
+
 export default router;

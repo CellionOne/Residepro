@@ -29,6 +29,7 @@ import auditRouter from "./audit";
 import reportsRouter from "./reports";
 import usersRouter from "./users";
 import settingsRouter from "./settings";
+import rolesRouter from "./roles";
 
 const router: IRouter = Router();
 
@@ -68,6 +69,7 @@ router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR), auditRouter);
 router.use(requireRoles(...ALL_STAFF_ROLES), reportsRouter);
 router.use(requireRoles(ROLES.INVESTOR), investorPortalRouter);
 router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), usersRouter);
-router.use(requireRoles(...ALL_ROLES), settingsRouter);
+router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), settingsRouter);
+router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), rolesRouter);
 
 export default router;

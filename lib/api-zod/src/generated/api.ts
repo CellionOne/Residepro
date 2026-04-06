@@ -1728,6 +1728,90 @@ export const GetAuditActivityReportResponse = zod.array(
 );
 
 /**
+ * @summary List all roles
+ */
+export const ListRolesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  displayName: zod.string(),
+  description: zod.string().nullish(),
+  isSystem: zod.boolean(),
+  permissions: zod.array(zod.string()).nullish(),
+  createdAt: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+});
+export const ListRolesResponse = zod.array(ListRolesResponseItem);
+
+/**
+ * @summary Create a role
+ */
+export const CreateRoleBody = zod.object({
+  name: zod.string(),
+  displayName: zod.string(),
+  description: zod.string().nullish(),
+  isSystem: zod.boolean().optional(),
+  permissions: zod.array(zod.string()).nullish(),
+});
+
+/**
+ * @summary Get role by ID
+ */
+export const GetRoleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetRoleResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  displayName: zod.string(),
+  description: zod.string().nullish(),
+  isSystem: zod.boolean(),
+  permissions: zod.array(zod.string()).nullish(),
+  createdAt: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+});
+
+/**
+ * @summary Update role
+ */
+export const UpdateRoleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateRoleBody = zod.object({
+  name: zod.string(),
+  displayName: zod.string(),
+  description: zod.string().nullish(),
+  isSystem: zod.boolean().optional(),
+  permissions: zod.array(zod.string()).nullish(),
+});
+
+export const UpdateRoleResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  displayName: zod.string(),
+  description: zod.string().nullish(),
+  isSystem: zod.boolean(),
+  permissions: zod.array(zod.string()).nullish(),
+  createdAt: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+});
+
+/**
+ * @summary Delete role
+ */
+export const DeleteRoleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Download CSV import template
+ */
+export const DownloadCsvTemplateParams = zod.object({
+  type: zod.enum(["occupancy", "revenue", "expense"]),
+});
+
+/**
  * @summary List users
  */
 export const ListUsersQueryParams = zod.object({
