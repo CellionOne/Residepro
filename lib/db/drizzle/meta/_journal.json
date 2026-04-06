@@ -8,6 +8,13 @@
       "when": 1775487054353,
       "tag": "0000_dashing_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1744034400000,
+      "tag": "0001_kyc_and_notices_additions",
+      "breakpoints": true
     }
   ]
 }
