@@ -668,6 +668,63 @@ export const GetInvestorPortfolioResponse = zod.object({
 });
 
 /**
+ * @summary List open offerings for investors
+ */
+export const ListMarketplaceOfferingsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  residenceDescription: zod.string().nullish(),
+  residenceCampus: zod.string().nullish(),
+  residenceAddress: zod.string().nullish(),
+  residenceAmenities: zod.string().nullish(),
+  residenceGenderDesignation: zod.string().nullish(),
+  totalBedSpacesAvailable: zod.number(),
+  trinityQuota: zod.number(),
+  publicQuota: zod.number(),
+  bedsPerRoomRef: zod.number(),
+  offeringType: zod.enum(["outright", "lease"]),
+  unitPricePlaceholder: zod.number().nullish(),
+  status: zod.string(),
+  openingDate: zod.string().nullish(),
+  closingDate: zod.string().nullish(),
+  notes: zod.string().nullish(),
+});
+export const ListMarketplaceOfferingsResponse = zod.array(
+  ListMarketplaceOfferingsResponseItem,
+);
+
+/**
+ * @summary Get a single open offering by ID
+ */
+export const GetMarketplaceOfferingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetMarketplaceOfferingResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  residenceDescription: zod.string().nullish(),
+  residenceCampus: zod.string().nullish(),
+  residenceAddress: zod.string().nullish(),
+  residenceAmenities: zod.string().nullish(),
+  residenceGenderDesignation: zod.string().nullish(),
+  totalBedSpacesAvailable: zod.number(),
+  trinityQuota: zod.number(),
+  publicQuota: zod.number(),
+  bedsPerRoomRef: zod.number(),
+  offeringType: zod.enum(["outright", "lease"]),
+  unitPricePlaceholder: zod.number().nullish(),
+  status: zod.string(),
+  openingDate: zod.string().nullish(),
+  closingDate: zod.string().nullish(),
+  notes: zod.string().nullish(),
+});
+
+/**
  * @summary List all offerings
  */
 export const ListOfferingsResponseItem = zod.object({
@@ -2258,6 +2315,128 @@ export const GetMyOccupancyResponseItem = zod.object({
   occupancyRate: zod.number(),
 });
 export const GetMyOccupancyResponse = zod.array(GetMyOccupancyResponseItem);
+
+/**
+ * @summary Submit investor KYC registration (investor self-service)
+ */
+export const SubmitInvestorRegistrationBody = zod.object({
+  fullName: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  address: zod.string().nullish(),
+  investorType: zod.enum(["individual", "corporate"]),
+  organisationName: zod.string().nullish(),
+  idDocumentType: zod.enum([
+    "national_id",
+    "passport",
+    "drivers_license",
+    "voters_card",
+  ]),
+  idDocumentPath: zod.string(),
+});
+
+/**
+ * @summary Get authenticated investor's registration status
+ */
+export const GetMyRegistrationResponse = zod.object({
+  id: zod.number(),
+  replitUserId: zod.string(),
+  fullName: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  address: zod.string().nullish(),
+  investorType: zod.string(),
+  organisationName: zod.string().nullish(),
+  idDocumentType: zod.string(),
+  idDocumentPath: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  reviewedBy: zod.string().nullish(),
+  reviewedAt: zod.string().nullish(),
+  reviewNotes: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary List all KYC applications (admin)
+ */
+export const ListKycApplicationsQueryParams = zod.object({
+  status: zod.coerce.string().nullish(),
+});
+
+export const ListKycApplicationsResponseItem = zod.object({
+  id: zod.number(),
+  replitUserId: zod.string(),
+  fullName: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  address: zod.string().nullish(),
+  investorType: zod.string(),
+  organisationName: zod.string().nullish(),
+  idDocumentType: zod.string(),
+  idDocumentPath: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  reviewedBy: zod.string().nullish(),
+  reviewedAt: zod.string().nullish(),
+  reviewNotes: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+export const ListKycApplicationsResponse = zod.array(
+  ListKycApplicationsResponseItem,
+);
+
+/**
+ * @summary Approve or reject a KYC application (admin)
+ */
+export const ReviewKycApplicationParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ReviewKycApplicationBody = zod.object({
+  action: zod.enum(["approve", "reject"]),
+  reviewNotes: zod.string().nullish(),
+});
+
+export const ReviewKycApplicationResponse = zod.object({
+  id: zod.number(),
+  replitUserId: zod.string(),
+  fullName: zod.string(),
+  email: zod.string(),
+  phone: zod.string().nullish(),
+  address: zod.string().nullish(),
+  investorType: zod.string(),
+  organisationName: zod.string().nullish(),
+  idDocumentType: zod.string(),
+  idDocumentPath: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  reviewedBy: zod.string().nullish(),
+  reviewedAt: zod.string().nullish(),
+  reviewNotes: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string(),
+  size: zod.number(),
+  contentType: zod.string(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
+  metadata: zod
+    .object({
+      name: zod.string().optional(),
+      size: zod.number().optional(),
+      contentType: zod.string().optional(),
+    })
+    .optional(),
+});
 
 /**
  * @summary Get the currently authenticated user

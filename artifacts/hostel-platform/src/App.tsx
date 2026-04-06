@@ -26,6 +26,10 @@ import Settings from "@/pages/admin/Settings";
 import InvestorDashboard from "@/pages/investor/InvestorDashboard";
 import InvestorPortfolio from "@/pages/investor/InvestorPortfolio";
 import InvestorStatements from "@/pages/investor/InvestorStatements";
+import InvestorRegister from "@/pages/investor/InvestorRegister";
+import InvestorMarketplace from "@/pages/investor/InvestorMarketplace";
+import InvestorOfferingDetail from "@/pages/investor/InvestorOfferingDetail";
+import KycApplications from "@/pages/admin/KycApplications";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +54,13 @@ function HomeRedirect() {
     return <Redirect to="/investor/dashboard" />;
   }
   return <Redirect to="/dashboard" />;
+}
+
+function InvestorRegisterGuard() {
+  const { isLoading, isAuthenticated, login } = useAuth();
+  if (isLoading) return null;
+  if (!isAuthenticated) { login(); return null; }
+  return <InvestorRegister />;
 }
 
 function RoleGuard({
@@ -157,6 +168,19 @@ function AppRoutes() {
       </Route>
       <Route path="/investor/statements">
         <RoleGuard component={InvestorStatements} allowedRoles={INVESTOR_ROLES} />
+      </Route>
+      <Route path="/investor/register">
+        <InvestorRegisterGuard />
+      </Route>
+      <Route path="/investor/marketplace">
+        <RoleGuard component={InvestorMarketplace} allowedRoles={INVESTOR_ROLES} />
+      </Route>
+      <Route path="/investor/marketplace/:id">
+        <RoleGuard component={InvestorOfferingDetail} allowedRoles={INVESTOR_ROLES} />
+      </Route>
+
+      <Route path="/kyc-applications">
+        <RoleGuard component={KycApplications} allowedRoles={ADMIN_ROLES} />
       </Route>
 
       <Route component={NotFound} />

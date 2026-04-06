@@ -53,16 +53,26 @@ lib/
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
 
-## Database Schema (14 tables)
+## Database Schema (15 tables)
 
 - `residences`, `floors`, `rooms`, `bed_spaces` — physical inventory
 - `investors`, `ownership_records` — investment ledger
+- `investor_registrations` — KYC application tracking (status: pending/approved/rejected)
 - `offerings` — bed space sale offerings
 - `occupancy_snapshots`, `occupancy_import_batches` — occupancy tracking
 - `revenue_records`, `expense_records` — financial engine
 - `financial_periods` — period management
 - `investor_statements` — per-investor distribution statements
 - `notices`, `audit_logs` — comms & audit trail
+
+## Investor Marketplace API
+
+- `GET /api/marketplace/offerings` — list open offerings (investor role only, includes residence details)
+- `GET /api/marketplace/offerings/:id` — single open offering detail (404 for closed/non-existent)
+- `GET /api/investor/register` (POST) — submit KYC registration
+- `GET /api/investor/me/registration` — check KYC application status
+- `GET /api/kyc/applications` — admin KYC queue (admin roles)
+- `PATCH /api/kyc/applications/:id` — approve/reject with notes (admin roles; approve auto-creates investor)
 
 ## Seed Data
 
@@ -72,9 +82,9 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - Financial periods: 2023/2024 (closed), 2024/2025 (active)
 - Revenue, expense, investor statement, notice, and audit log records
 
-## Frontend Pages (19 pages)
+## Frontend Pages (25 pages)
 
-All pages use `AdminLayout` (sidebar + main content):
+Admin pages use `AdminLayout` (sidebar + main content):
 - `/dashboard` — summary KPIs + charts (admin roles)
 - `/residences` — list + create/edit (admin)
 - `/residences/:id` — detail with floor/room/bed inventory (admin + auditor)
@@ -93,7 +103,15 @@ All pages use `AdminLayout` (sidebar + main content):
 - `/notices` — notice board with CRUD (admin)
 - `/audit` — audit log viewer (super_admin + auditor)
 - `/settings` — account info + platform version (all roles)
+- `/kyc-applications` — KYC review queue + approve/reject workflow (admin)
+
+Investor pages use `InvestorLayout`:
 - `/investor/dashboard` — investor portal with portfolio + statements (investor role)
+- `/investor/portfolio` — ownership records detail (investor role)
+- `/investor/statements` — income statements (investor role)
+- `/investor/register` — multi-step KYC registration with GCS file upload (investor role)
+- `/investor/marketplace` — open investment offerings marketplace with search (investor role)
+- `/investor/marketplace/:id` — offering detail with interactive financial return simulator (investor role)
 
 ## Auth: Replit Auth (OIDC)
 

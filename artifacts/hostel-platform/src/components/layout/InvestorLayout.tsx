@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, TrendingUp, FileText, LogOut } from "lucide-react";
+import { LayoutDashboard, TrendingUp, FileText, LogOut, ShoppingBag } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ const NAV = [
   { to: "/investor/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/investor/portfolio", label: "My Portfolio", icon: TrendingUp },
   { to: "/investor/statements", label: "Statements", icon: FileText },
+  { to: "/investor/marketplace", label: "Marketplace", icon: ShoppingBag },
 ];
 
 export default function InvestorLayout({ children }: { children: React.ReactNode }) {

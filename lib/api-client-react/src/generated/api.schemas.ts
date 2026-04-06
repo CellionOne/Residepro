@@ -451,6 +451,46 @@ export interface InvestorPortfolio {
   latestStatements: InvestorStatement[];
 }
 
+export type MarketplaceOfferingOfferingType =
+  (typeof MarketplaceOfferingOfferingType)[keyof typeof MarketplaceOfferingOfferingType];
+
+export const MarketplaceOfferingOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
+export interface MarketplaceOffering {
+  id: number;
+  name: string;
+  residenceId: number;
+  /** @nullable */
+  residenceName?: string | null;
+  /** @nullable */
+  residenceDescription?: string | null;
+  /** @nullable */
+  residenceCampus?: string | null;
+  /** @nullable */
+  residenceAddress?: string | null;
+  /** @nullable */
+  residenceAmenities?: string | null;
+  /** @nullable */
+  residenceGenderDesignation?: string | null;
+  totalBedSpacesAvailable: number;
+  trinityQuota: number;
+  publicQuota: number;
+  bedsPerRoomRef: number;
+  offeringType: MarketplaceOfferingOfferingType;
+  /** @nullable */
+  unitPricePlaceholder?: number | null;
+  status: string;
+  /** @nullable */
+  openingDate?: string | null;
+  /** @nullable */
+  closingDate?: string | null;
+  /** @nullable */
+  notes?: string | null;
+}
+
 /**
  * Type of offering: outright sale or lease
  */
@@ -1114,6 +1154,94 @@ export interface CsvValidationResult {
   preview: CsvValidationResultPreviewItem[];
 }
 
+export type InvestorRegistrationStatus =
+  (typeof InvestorRegistrationStatus)[keyof typeof InvestorRegistrationStatus];
+
+export const InvestorRegistrationStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface InvestorRegistration {
+  id: number;
+  replitUserId: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  investorType: string;
+  organisationName?: string | null;
+  idDocumentType: string;
+  idDocumentPath: string;
+  status: InvestorRegistrationStatus;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  reviewNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SubmitInvestorRegistrationBodyInvestorType =
+  (typeof SubmitInvestorRegistrationBodyInvestorType)[keyof typeof SubmitInvestorRegistrationBodyInvestorType];
+
+export const SubmitInvestorRegistrationBodyInvestorType = {
+  individual: "individual",
+  corporate: "corporate",
+} as const;
+
+export type SubmitInvestorRegistrationBodyIdDocumentType =
+  (typeof SubmitInvestorRegistrationBodyIdDocumentType)[keyof typeof SubmitInvestorRegistrationBodyIdDocumentType];
+
+export const SubmitInvestorRegistrationBodyIdDocumentType = {
+  national_id: "national_id",
+  passport: "passport",
+  drivers_license: "drivers_license",
+  voters_card: "voters_card",
+} as const;
+
+export interface SubmitInvestorRegistrationBody {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  investorType: SubmitInvestorRegistrationBodyInvestorType;
+  organisationName?: string | null;
+  idDocumentType: SubmitInvestorRegistrationBodyIdDocumentType;
+  idDocumentPath: string;
+}
+
+export type ReviewKycApplicationBodyAction =
+  (typeof ReviewKycApplicationBodyAction)[keyof typeof ReviewKycApplicationBodyAction];
+
+export const ReviewKycApplicationBodyAction = {
+  approve: "approve",
+  reject: "reject",
+} as const;
+
+export interface ReviewKycApplicationBody {
+  action: ReviewKycApplicationBodyAction;
+  reviewNotes?: string | null;
+}
+
+export interface RequestUploadUrlBody {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export type RequestUploadUrlResponseMetadata = {
+  name?: string;
+  size?: number;
+  contentType?: string;
+};
+
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: RequestUploadUrlResponseMetadata;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */
@@ -1353,6 +1481,13 @@ export type ListUsersParams = {
 
 export type ListSettingsParams = {
   category?: string;
+};
+
+export type ListKycApplicationsParams = {
+  /**
+   * @nullable
+   */
+  status?: string | null;
 };
 
 export type BeginBrowserLoginParams = {

@@ -10,7 +10,10 @@ import {
 } from "../middlewares/authMiddleware";
 import healthRouter from "./health";
 import authRouter from "./auth";
+import storageRouter from "./storage";
 import investorPortalRouter from "./investor-portal";
+import kycRouter from "./kyc";
+import marketplaceRouter from "./marketplace";
 import dashboardRouter from "./dashboard";
 import residencesRouter from "./residences";
 import floorsRouter from "./floors";
@@ -37,6 +40,9 @@ router.use(healthRouter);
 
 // Auth routes must be before requireAuth so /auth/user, /login, /callback, /logout are public
 router.use(authRouter);
+
+// Storage routes — public object serving is unauthenticated
+router.use(storageRouter);
 
 router.use(requireAuth);
 
@@ -68,6 +74,9 @@ router.use("/settings", (req, res, next) => {
   return requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER)(req, res, next);
 });
 router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
+// KYC admin endpoints restricted to admin roles; investor self-service endpoints are role-guarded inline
+router.use("/kyc",         requireRoles(...ADMIN_ROLES));
+router.use("/marketplace", requireRoles(ROLES.INVESTOR));
 
 // Sub-routers mounted without path prefix to receive the full path for their own matching
 router.use(dashboardRouter);
@@ -87,6 +96,8 @@ router.use(noticesRouter);
 router.use(auditRouter);
 router.use(reportsRouter);
 router.use(investorPortalRouter);
+router.use(kycRouter);
+router.use(marketplaceRouter);
 router.use(usersRouter);
 router.use(settingsRouter);
 router.use(rolesRouter);

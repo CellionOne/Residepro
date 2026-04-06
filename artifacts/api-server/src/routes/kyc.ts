@@ -1,0 +1,207 @@
+/**
+ * KYC / Investor Registration Routes
+ *
+ * Investor self-service registration and KYC management.
+ * - POST  /investor/register         — investor submits registration + KYC doc
+ * - GET   /investor/me/registration  — investor checks their registration status
+ * - GET   /kyc/applications          — admin lists all KYC applications
+ * - PATCH /kyc/applications/:id      — admin reviews (approve/reject) a KYC application
+ */
+
+import { Router } from "express";
+import { db } from "@workspace/db";
+import {
+  investorRegistrationsTable,
+  investorsTable,
+  insertInvestorRegistrationSchema,
+} from "@workspace/db/schema";
+import { eq, desc } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
+import { z } from "zod/v4";
+
+const router = Router();
+
+const submitRegistrationSchema = insertInvestorRegistrationSchema.extend({
+  replitUserId: z.string().optional(),
+});
+
+const reviewSchema = z.object({
+  action: z.enum(["approve", "reject"]),
+  reviewNotes: z.string().optional(),
+});
+
+// ─── Investor self-service endpoints ─────────────────────────────────────────
+
+router.post("/investor/register", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const body = validateBody(req, res, submitRegistrationSchema.omit({ replitUserId: true }));
+  if (!body) return;
+
+  try {
+    const existing = await db
+      .select({ id: investorRegistrationsTable.id, status: investorRegistrationsTable.status })
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.replitUserId, req.user.id))
+      .limit(1);
+
+    if (existing.length > 0) {
+      if (existing[0].status === "pending") {
+        res.status(409).json({ error: "You already have a pending registration application." });
+        return;
+      }
+      if (existing[0].status === "approved") {
+        res.status(409).json({ error: "Your registration has already been approved." });
+        return;
+      }
+      // rejected — allow resubmission by updating
+      const updated = await db
+        .update(investorRegistrationsTable)
+        .set({
+          ...body,
+          replitUserId: req.user.id,
+          status: "pending",
+          reviewedBy: null,
+          reviewedAt: null,
+          reviewNotes: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(investorRegistrationsTable.id, existing[0].id))
+        .returning();
+      res.json(updated[0]);
+      return;
+    }
+
+    const inserted = await db
+      .insert(investorRegistrationsTable)
+      .values({
+        ...body,
+        replitUserId: req.user.id,
+      })
+      .returning();
+
+    res.status(201).json(inserted[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/investor/me/registration", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  try {
+    const rows = await db
+      .select()
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.replitUserId, req.user.id))
+      .orderBy(desc(investorRegistrationsTable.createdAt))
+      .limit(1);
+
+    if (!rows.length) {
+      res.status(404).json({ error: "No registration found" });
+      return;
+    }
+
+    res.json(rows[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ─── Admin KYC management endpoints ──────────────────────────────────────────
+
+router.get("/kyc/applications", async (req, res): Promise<void> => {
+  try {
+    const status = req.query.status as string | undefined;
+
+    let query = db
+      .select()
+      .from(investorRegistrationsTable)
+      .orderBy(desc(investorRegistrationsTable.createdAt))
+      .$dynamic();
+
+    if (status) {
+      query = query.where(eq(investorRegistrationsTable.status, status));
+    }
+
+    const rows = await query;
+    res.json(rows);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+
+  const body = validateBody(req, res, reviewSchema);
+  if (!body) return;
+
+  try {
+    const existing = await db
+      .select()
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.id, id))
+      .limit(1);
+
+    if (!existing.length) {
+      res.status(404).json({ error: "Registration not found" });
+      return;
+    }
+
+    const reg = existing[0];
+
+    const newStatus = body.action === "approve" ? "approved" : "rejected";
+
+    const updated = await db
+      .update(investorRegistrationsTable)
+      .set({
+        status: newStatus,
+        reviewedBy: req.user?.id ?? null,
+        reviewedAt: new Date(),
+        reviewNotes: body.reviewNotes ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(investorRegistrationsTable.id, id))
+      .returning();
+
+    // If approved, auto-create an investor record if one does not exist
+    if (body.action === "approve") {
+      const existingInvestor = await db
+        .select({ id: investorsTable.id })
+        .from(investorsTable)
+        .where(eq(investorsTable.replitUserId, reg.replitUserId))
+        .limit(1);
+
+      if (!existingInvestor.length) {
+        await db.insert(investorsTable).values({
+          fullName: reg.fullName,
+          email: reg.email,
+          phone: reg.phone ?? undefined,
+          address: reg.address ?? undefined,
+          investorType: reg.investorType,
+          organisationName: reg.organisationName ?? undefined,
+          replitUserId: reg.replitUserId,
+          isTrinityMember: false,
+        });
+      }
+    }
+
+    res.json(updated[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

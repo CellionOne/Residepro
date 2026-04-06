@@ -125,12 +125,37 @@ function StatementsTable({ statements }: { statements: InvestorStatement[] }) {
   );
 }
 
+function NoProfileCta() {
+  return (
+    <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+      <div className="flex-1">
+        <p className="font-semibold text-amber-900">Complete your investor registration</p>
+        <p className="text-sm text-amber-700 mt-1">
+          Your account is not yet linked to an investor profile. Submit your KYC application to unlock your portfolio, statements, and marketplace access.
+        </p>
+      </div>
+      <a
+        href="/investor/register"
+        className="shrink-0 inline-flex items-center justify-center rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white shadow hover:bg-amber-700 transition-colors"
+      >
+        Register Now
+      </a>
+    </div>
+  );
+}
+
 export default function InvestorDashboard() {
   const { user } = useAuth();
 
   const { data: portfolio, isLoading: portfolioLoading, error: portfolioError } = useGetMyPortfolio();
   const { data: statements, isLoading: statementsLoading } = useGetMyStatements();
   const { data: occupancy } = useGetMyOccupancy();
+
+  const isNoProfile = portfolioError != null && (
+    (portfolioError as { status?: number }).status === 404 ||
+    String((portfolioError as Error).message).includes("404") ||
+    String((portfolioError as Error).message).toLowerCase().includes("not found")
+  );
 
   return (
     <InvestorLayout>
@@ -144,6 +169,8 @@ export default function InvestorDashboard() {
 
         {portfolioLoading ? (
           <div className="text-sm text-gray-500">Loading portfolio...</div>
+        ) : isNoProfile ? (
+          <NoProfileCta />
         ) : portfolioError ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">
             {(portfolioError as Error).message}

@@ -18,6 +18,7 @@ import {
   ClipboardList,
   ShieldCheck,
   Settings,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ const adminNavItems = [
   { icon: Home, label: "Rooms", href: "/rooms" },
   { icon: Bed, label: "Bed Spaces", href: "/bed-spaces" },
   { icon: Users, label: "Investors", href: "/investors" },
+  { icon: UserCheck, label: "KYC Applications", href: "/kyc-applications" },
   { icon: Briefcase, label: "Offerings", href: "/offerings" },
   { icon: FileText, label: "Ownership", href: "/ownership" },
   { icon: Activity, label: "Occupancy", href: "/occupancy" },

@@ -71,12 +71,14 @@ import type {
   InvestorOccupancyRow,
   InvestorOwnershipRow,
   InvestorPortfolio,
+  InvestorRegistration,
   InvestorStatement,
   InvestorStatementReportRow,
   ListAuditLogsParams,
   ListBedSpacesParams,
   ListExpenseRecordsParams,
   ListFinancialPeriodsParams,
+  ListKycApplicationsParams,
   ListOccupancySnapshotsParams,
   ListOwnershipRecordsParams,
   ListRevenueRecordsParams,
@@ -85,6 +87,7 @@ import type {
   ListStatementsParams,
   ListUsersParams,
   LogoutSuccess,
+  MarketplaceOffering,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
   NetPerformanceRow,
@@ -94,6 +97,8 @@ import type {
   Offering,
   OwnershipRecord,
   PaymentPlanSettings,
+  RequestUploadUrlBody,
+  RequestUploadUrlResponse,
   Residence,
   ResidenceOccupancyStat,
   ResidenceRevenueStat,
@@ -101,9 +106,11 @@ import type {
   ResidenceSummaryRow,
   RevenueRecord,
   RevenueReportRow,
+  ReviewKycApplicationBody,
   RoleRecord,
   Room,
   RoomEquivalentReportRow,
+  SubmitInvestorRegistrationBody,
   SystemSetting,
   UpdateBedSpaceBody,
   UpdateExpenseRecordBody,
@@ -2732,6 +2739,170 @@ export function useGetInvestorPortfolio<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetInvestorPortfolioQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List open offerings for investors
+ */
+export const getListMarketplaceOfferingsUrl = () => {
+  return `/api/marketplace/offerings`;
+};
+
+export const listMarketplaceOfferings = async (
+  options?: RequestInit,
+): Promise<MarketplaceOffering[]> => {
+  return customFetch<MarketplaceOffering[]>(getListMarketplaceOfferingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMarketplaceOfferingsQueryKey = () => {
+  return [`/api/marketplace/offerings`] as const;
+};
+
+export const getListMarketplaceOfferingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMarketplaceOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMarketplaceOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListMarketplaceOfferingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMarketplaceOfferings>>
+  > = ({ signal }) => listMarketplaceOfferings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMarketplaceOfferings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMarketplaceOfferingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMarketplaceOfferings>>
+>;
+export type ListMarketplaceOfferingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List open offerings for investors
+ */
+
+export function useListMarketplaceOfferings<
+  TData = Awaited<ReturnType<typeof listMarketplaceOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMarketplaceOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMarketplaceOfferingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a single open offering by ID
+ */
+export const getGetMarketplaceOfferingUrl = (id: number) => {
+  return `/api/marketplace/offerings/${id}`;
+};
+
+export const getMarketplaceOffering = async (
+  id: number,
+  options?: RequestInit,
+): Promise<MarketplaceOffering> => {
+  return customFetch<MarketplaceOffering>(getGetMarketplaceOfferingUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMarketplaceOfferingQueryKey = (id: number) => {
+  return [`/api/marketplace/offerings/${id}`] as const;
+};
+
+export const getGetMarketplaceOfferingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketplaceOffering>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMarketplaceOffering>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetMarketplaceOfferingQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMarketplaceOffering>>
+  > = ({ signal }) => getMarketplaceOffering(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMarketplaceOffering>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMarketplaceOfferingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketplaceOffering>>
+>;
+export type GetMarketplaceOfferingQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a single open offering by ID
+ */
+
+export function useGetMarketplaceOffering<
+  TData = Awaited<ReturnType<typeof getMarketplaceOffering>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMarketplaceOffering>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMarketplaceOfferingQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -9551,6 +9722,445 @@ export function useGetMyOccupancy<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Submit investor KYC registration (investor self-service)
+ */
+export const getSubmitInvestorRegistrationUrl = () => {
+  return `/api/investor/register`;
+};
+
+export const submitInvestorRegistration = async (
+  submitInvestorRegistrationBody: SubmitInvestorRegistrationBody,
+  options?: RequestInit,
+): Promise<InvestorRegistration> => {
+  return customFetch<InvestorRegistration>(getSubmitInvestorRegistrationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(submitInvestorRegistrationBody),
+  });
+};
+
+export const getSubmitInvestorRegistrationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitInvestorRegistration>>,
+    TError,
+    { data: BodyType<SubmitInvestorRegistrationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitInvestorRegistration>>,
+  TError,
+  { data: BodyType<SubmitInvestorRegistrationBody> },
+  TContext
+> => {
+  const mutationKey = ["submitInvestorRegistration"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitInvestorRegistration>>,
+    { data: BodyType<SubmitInvestorRegistrationBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return submitInvestorRegistration(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitInvestorRegistrationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitInvestorRegistration>>
+>;
+export type SubmitInvestorRegistrationMutationBody =
+  BodyType<SubmitInvestorRegistrationBody>;
+export type SubmitInvestorRegistrationMutationError = ErrorType<void>;
+
+/**
+ * @summary Submit investor KYC registration (investor self-service)
+ */
+export const useSubmitInvestorRegistration = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitInvestorRegistration>>,
+    TError,
+    { data: BodyType<SubmitInvestorRegistrationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitInvestorRegistration>>,
+  TError,
+  { data: BodyType<SubmitInvestorRegistrationBody> },
+  TContext
+> => {
+  return useMutation(getSubmitInvestorRegistrationMutationOptions(options));
+};
+
+/**
+ * @summary Get authenticated investor's registration status
+ */
+export const getGetMyRegistrationUrl = () => {
+  return `/api/investor/me/registration`;
+};
+
+export const getMyRegistration = async (
+  options?: RequestInit,
+): Promise<InvestorRegistration> => {
+  return customFetch<InvestorRegistration>(getGetMyRegistrationUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyRegistrationQueryKey = () => {
+  return [`/api/investor/me/registration`] as const;
+};
+
+export const getGetMyRegistrationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyRegistration>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyRegistration>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyRegistrationQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMyRegistration>>
+  > = ({ signal }) => getMyRegistration({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyRegistration>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyRegistrationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyRegistration>>
+>;
+export type GetMyRegistrationQueryError = ErrorType<void>;
+
+/**
+ * @summary Get authenticated investor's registration status
+ */
+
+export function useGetMyRegistration<
+  TData = Awaited<ReturnType<typeof getMyRegistration>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMyRegistration>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyRegistrationQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all KYC applications (admin)
+ */
+export const getListKycApplicationsUrl = (
+  params?: ListKycApplicationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/kyc/applications?${stringifiedParams}`
+    : `/api/kyc/applications`;
+};
+
+export const listKycApplications = async (
+  params?: ListKycApplicationsParams,
+  options?: RequestInit,
+): Promise<InvestorRegistration[]> => {
+  return customFetch<InvestorRegistration[]>(
+    getListKycApplicationsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListKycApplicationsQueryKey = (
+  params?: ListKycApplicationsParams,
+) => {
+  return [`/api/kyc/applications`, ...(params ? [params] : [])] as const;
+};
+
+export const getListKycApplicationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listKycApplications>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListKycApplicationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listKycApplications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListKycApplicationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listKycApplications>>
+  > = ({ signal }) =>
+    listKycApplications(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listKycApplications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListKycApplicationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listKycApplications>>
+>;
+export type ListKycApplicationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all KYC applications (admin)
+ */
+
+export function useListKycApplications<
+  TData = Awaited<ReturnType<typeof listKycApplications>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListKycApplicationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listKycApplications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListKycApplicationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Approve or reject a KYC application (admin)
+ */
+export const getReviewKycApplicationUrl = (id: number) => {
+  return `/api/kyc/applications/${id}`;
+};
+
+export const reviewKycApplication = async (
+  id: number,
+  reviewKycApplicationBody: ReviewKycApplicationBody,
+  options?: RequestInit,
+): Promise<InvestorRegistration> => {
+  return customFetch<InvestorRegistration>(getReviewKycApplicationUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reviewKycApplicationBody),
+  });
+};
+
+export const getReviewKycApplicationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewKycApplication>>,
+    TError,
+    { id: number; data: BodyType<ReviewKycApplicationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewKycApplication>>,
+  TError,
+  { id: number; data: BodyType<ReviewKycApplicationBody> },
+  TContext
+> => {
+  const mutationKey = ["reviewKycApplication"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewKycApplication>>,
+    { id: number; data: BodyType<ReviewKycApplicationBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewKycApplication(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewKycApplicationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewKycApplication>>
+>;
+export type ReviewKycApplicationMutationBody =
+  BodyType<ReviewKycApplicationBody>;
+export type ReviewKycApplicationMutationError = ErrorType<void>;
+
+/**
+ * @summary Approve or reject a KYC application (admin)
+ */
+export const useReviewKycApplication = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewKycApplication>>,
+    TError,
+    { id: number; data: BodyType<ReviewKycApplicationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewKycApplication>>,
+  TError,
+  { id: number; data: BodyType<ReviewKycApplicationBody> },
+  TContext
+> => {
+  return useMutation(getReviewKycApplicationMutationOptions(options));
+};
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  requestUploadUrlBody: RequestUploadUrlBody,
+  options?: RequestInit,
+): Promise<RequestUploadUrlResponse> => {
+  return customFetch<RequestUploadUrlResponse>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(requestUploadUrlBody),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<RequestUploadUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<RequestUploadUrlBody> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<RequestUploadUrlBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<RequestUploadUrlBody>;
+export type RequestUploadUrlMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<RequestUploadUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<RequestUploadUrlBody> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
+};
 
 /**
  * @summary Get the currently authenticated user
