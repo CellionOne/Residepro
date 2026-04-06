@@ -61,9 +61,10 @@ router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
 router.use("/investor",    requireRoles(ROLES.INVESTOR));
 router.use("/users",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
 // GET /settings/payment-plans is readable by all authenticated users (needed for offerings display)
-// All other /settings mutations are restricted to admin/finance roles
+// All other /settings routes are restricted to admin/finance roles
 router.use("/settings", (req, res, next) => {
-  if (req.method === "GET" && req.url === "/payment-plans") return next();
+  const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
+  if (req.method === "GET" && cleanPath === "/payment-plans") return next();
   return requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER)(req, res, next);
 });
 router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));

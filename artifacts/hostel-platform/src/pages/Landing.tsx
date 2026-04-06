@@ -82,7 +82,7 @@ export default function Landing() {
               <Users className="w-10 h-10 text-primary mb-4" />
               <h3 className="text-lg font-semibold mb-2">Investor Portfolios</h3>
               <p className="text-muted-foreground text-sm">
-                Manage ownership records, distribute statements, and track exco vs public quotas.
+                Manage ownership records, distribute statements, and track Trinity Group vs public quotas.
               </p>
             </div>
             <div className="bg-background p-6 rounded-xl shadow-sm border">
