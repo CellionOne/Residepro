@@ -11,6 +11,9 @@ import {
   revenueRecordsTable,
   expenseRecordsTable,
   financialPeriodsTable,
+  investorStatementsTable,
+  importBatchesTable,
+  auditLogsTable,
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { validateQuery } from "../lib/validate";
@@ -295,6 +298,183 @@ router.get("/reports/net-performance", async (req, res): Promise<void> => {
     );
 
     res.json(result);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/reports/vacancy", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, residenceFilterSchema);
+  if (!query) return;
+  try {
+    const rows = await db
+      .select({
+        bedSpaceId: bedSpacesTable.id,
+        residenceName: residencesTable.name,
+        roomNumber: roomsTable.roomNumber,
+        displayLabel: bedSpacesTable.displayLabel,
+        status: bedSpacesTable.status,
+        isReserved: bedSpacesTable.isReserved,
+        isUnderMaintenance: bedSpacesTable.isUnderMaintenance,
+      })
+      .from(bedSpacesTable)
+      .leftJoin(residencesTable, eq(bedSpacesTable.residenceId, residencesTable.id))
+      .leftJoin(roomsTable, eq(bedSpacesTable.roomId, roomsTable.id))
+      .where(
+        and(
+          eq(bedSpacesTable.status, "vacant"),
+          query.residenceId ? eq(bedSpacesTable.residenceId, query.residenceId) : undefined
+        )
+      );
+    res.json(rows.map((r) => ({ ...r, roomNumber: r.roomNumber || "" })));
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/reports/room-equivalent", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, residenceFilterSchema);
+  if (!query) return;
+  try {
+    const rows = await db
+      .select({
+        investorId: ownershipRecordsTable.investorId,
+        investorName: investorsTable.fullName,
+        residenceName: residencesTable.name,
+        bedSpacesOwned: ownershipRecordsTable.bedSpacesOwned,
+        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
+        ownershipSharePercent: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / NULLIF(${residencesTable.saleableBedSpaces}, 0))`,
+        status: ownershipRecordsTable.status,
+      })
+      .from(ownershipRecordsTable)
+      .leftJoin(investorsTable, eq(ownershipRecordsTable.investorId, investorsTable.id))
+      .leftJoin(residencesTable, eq(ownershipRecordsTable.residenceId, residencesTable.id))
+      .where(query.residenceId ? eq(ownershipRecordsTable.residenceId, query.residenceId) : undefined);
+
+    res.json(
+      rows.map((r) => ({
+        ...r,
+        investorName: r.investorName || "",
+        residenceName: r.residenceName || "",
+      }))
+    );
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/reports/investor-statement", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, periodFilterSchema);
+  if (!query) return;
+  try {
+    const conditions = [];
+    if (query.residenceId) conditions.push(eq(investorStatementsTable.residenceId, query.residenceId));
+    if (query.periodId) conditions.push(sql`${investorStatementsTable.periodId} = ${query.periodId}`);
+
+    const rows = await db
+      .select({
+        investorName: investorsTable.fullName,
+        residenceName: residencesTable.name,
+        periodLabel: financialPeriodsTable.periodLabel,
+        bedSpacesOwned: investorStatementsTable.bedSpacesOwned,
+        ownershipSharePercent: investorStatementsTable.ownershipSharePercent,
+        occupancyRate: investorStatementsTable.occupancyRate,
+        grossRevenue: investorStatementsTable.grossRevenue,
+        totalDeductions: investorStatementsTable.totalDeductions,
+        netDistributable: investorStatementsTable.netDistributable,
+        investorAmount: investorStatementsTable.investorAmount,
+        status: investorStatementsTable.status,
+        generatedAt: investorStatementsTable.generatedAt,
+      })
+      .from(investorStatementsTable)
+      .leftJoin(investorsTable, eq(investorStatementsTable.investorId, investorsTable.id))
+      .leftJoin(residencesTable, eq(investorStatementsTable.residenceId, residencesTable.id))
+      .leftJoin(financialPeriodsTable, eq(investorStatementsTable.periodId, financialPeriodsTable.id))
+      .where(conditions.length ? and(...conditions) : undefined);
+
+    res.json(
+      rows.map((r) => ({
+        ...r,
+        investorName: r.investorName || "",
+        residenceName: r.residenceName || "",
+        periodLabel: r.periodLabel || "",
+        ownershipSharePercent: r.ownershipSharePercent ? parseFloat(r.ownershipSharePercent) : 0,
+        occupancyRate: r.occupancyRate ? parseFloat(r.occupancyRate) : 0,
+        grossRevenue: r.grossRevenue ? parseFloat(r.grossRevenue) : 0,
+        totalDeductions: r.totalDeductions ? parseFloat(r.totalDeductions) : 0,
+        netDistributable: r.netDistributable ? parseFloat(r.netDistributable) : 0,
+        investorAmount: r.investorAmount ? parseFloat(r.investorAmount) : 0,
+        generatedAt: r.generatedAt,
+      }))
+    );
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+const importHistoryQuerySchema = z.object({
+  importType: z.enum(["occupancy", "revenue", "expense"]).optional(),
+});
+
+router.get("/reports/import-history", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, importHistoryQuerySchema);
+  if (!query) return;
+  try {
+    const conditions = [];
+    if (query.importType) conditions.push(eq(importBatchesTable.importType, query.importType));
+
+    const rows = await db
+      .select({
+        id: importBatchesTable.id,
+        importType: importBatchesTable.importType,
+        fileName: importBatchesTable.fileName,
+        totalRows: importBatchesTable.totalRows,
+        successRows: importBatchesTable.successRows,
+        errorRows: importBatchesTable.errorRows,
+        status: importBatchesTable.status,
+        createdAt: importBatchesTable.createdAt,
+      })
+      .from(importBatchesTable)
+      .where(conditions.length ? and(...conditions) : undefined);
+
+    res.json(rows);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+const auditActivityQuerySchema = z.object({
+  entityType: z.string().optional(),
+  limit: z.coerce.number().min(1).max(500).default(100),
+});
+
+router.get("/reports/audit-activity", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, auditActivityQuerySchema);
+  if (!query) return;
+  try {
+    const conditions = [];
+    if (query.entityType) conditions.push(eq(auditLogsTable.entityType, query.entityType));
+
+    const rows = await db
+      .select({
+        id: auditLogsTable.id,
+        action: auditLogsTable.action,
+        entityType: auditLogsTable.entityType,
+        entityId: auditLogsTable.entityId,
+        userId: auditLogsTable.userId,
+        createdAt: auditLogsTable.createdAt,
+      })
+      .from(auditLogsTable)
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(auditLogsTable.createdAt)
+      .limit(query.limit);
+
+    res.json(rows);
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });

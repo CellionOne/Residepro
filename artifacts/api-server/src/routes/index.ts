@@ -10,6 +10,7 @@ import {
 } from "../middlewares/authMiddleware";
 import healthRouter from "./health";
 import authRouter from "./auth";
+import investorPortalRouter from "./investor-portal";
 import dashboardRouter from "./dashboard";
 import residencesRouter from "./residences";
 import floorsRouter from "./floors";
@@ -63,5 +64,6 @@ router.use(
 router.use(requireRoles(...ADMIN_ROLES), noticesRouter);
 router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR), auditRouter);
 router.use(requireRoles(...ALL_STAFF_ROLES), reportsRouter);
+router.use(requireRoles(ROLES.INVESTOR), investorPortalRouter);
 
 export default router;
