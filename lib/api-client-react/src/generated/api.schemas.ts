@@ -349,7 +349,8 @@ export interface Investor {
   /** @nullable */
   organisationName?: string | null;
   /** @nullable */
-  clerkUserId?: string | null;
+  replitUserId?: string | null;
+  isTrinityMember: boolean;
   /** @nullable */
   notes?: string | null;
   createdAt: string;
@@ -367,7 +368,8 @@ export interface CreateInvestorBody {
   /** @nullable */
   organisationName?: string | null;
   /** @nullable */
-  clerkUserId?: string | null;
+  replitUserId?: string | null;
+  isTrinityMember?: boolean;
   /** @nullable */
   notes?: string | null;
 }
@@ -385,6 +387,8 @@ export interface UpdateInvestorBody {
   investorType?: string | null;
   /** @nullable */
   organisationName?: string | null;
+  /** @nullable */
+  isTrinityMember?: boolean | null;
   /** @nullable */
   notes?: string | null;
 }
@@ -439,6 +443,7 @@ export interface InvestorStatement {
 export interface InvestorPortfolio {
   investorId: number;
   investorName: string;
+  isTrinityMember: boolean;
   totalBedSpacesOwned: number;
   roomEquivalentOwned: number;
   residenceCount: number;
@@ -453,9 +458,11 @@ export interface Offering {
   /** @nullable */
   residenceName?: string | null;
   totalBedSpacesAvailable: number;
-  excoQuota: number;
+  trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
+  /** lease or outright */
+  offeringType: string;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;
@@ -473,9 +480,10 @@ export interface CreateOfferingBody {
   name: string;
   residenceId: number;
   totalBedSpacesAvailable: number;
-  excoQuota: number;
+  trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
+  offeringType?: string;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;
@@ -493,9 +501,11 @@ export interface UpdateOfferingBody {
   /** @nullable */
   totalBedSpacesAvailable?: number | null;
   /** @nullable */
-  excoQuota?: number | null;
+  trinityQuota?: number | null;
   /** @nullable */
   publicQuota?: number | null;
+  /** @nullable */
+  offeringType?: string | null;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   /** @nullable */
@@ -1027,6 +1037,13 @@ export interface UpsertSettingBody {
   value?: string | null;
   description?: string | null;
   category?: string;
+}
+
+export interface PaymentPlanSettings {
+  /** Surcharge percentage for 4-installment plan (e.g. 10 = 10%) */
+  surcharge4x: number;
+  /** Surcharge percentage for 12-installment plan (e.g. 15 = 15%) */
+  surcharge12x: number;
 }
 
 export interface RoleRecord {

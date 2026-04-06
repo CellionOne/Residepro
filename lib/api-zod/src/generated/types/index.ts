@@ -87,6 +87,7 @@ export * from "./occupancyReportRow";
 export * from "./occupancySnapshot";
 export * from "./offering";
 export * from "./ownershipRecord";
+export * from "./paymentPlanSettings";
 export * from "./residence";
 export * from "./residenceOccupancyStat";
 export * from "./residenceRevenueStat";

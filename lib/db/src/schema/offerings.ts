@@ -19,9 +19,10 @@ export const offeringsTable = pgTable("offerings", {
   totalBedSpacesAvailable: integer("total_bed_spaces_available")
     .notNull()
     .default(0),
-  excoQuota: integer("exco_quota").notNull().default(0),
+  trinityQuota: integer("trinity_quota").notNull().default(0),
   publicQuota: integer("public_quota").notNull().default(0),
   bedsPerRoomRef: integer("beds_per_room_ref").notNull().default(6),
+  offeringType: text("offering_type").notNull().default("outright"),
   unitPricePlaceholder: numeric("unit_price_placeholder", {
     precision: 15,
     scale: 2,

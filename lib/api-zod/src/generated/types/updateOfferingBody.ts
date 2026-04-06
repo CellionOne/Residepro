@@ -12,9 +12,11 @@ export interface UpdateOfferingBody {
   /** @nullable */
   totalBedSpacesAvailable?: number | null;
   /** @nullable */
-  excoQuota?: number | null;
+  trinityQuota?: number | null;
   /** @nullable */
   publicQuota?: number | null;
+  /** @nullable */
+  offeringType?: string | null;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   /** @nullable */

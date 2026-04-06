@@ -20,5 +20,7 @@ export interface UpdateInvestorBody {
   /** @nullable */
   organisationName?: string | null;
   /** @nullable */
+  isTrinityMember?: boolean | null;
+  /** @nullable */
   notes?: string | null;
 }

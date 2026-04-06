@@ -1,6 +1,14 @@
 import { useState } from "react";
 import AdminLayout from "@/components/layout/AdminLayout";
-import { useListOfferings, useCreateOffering, useUpdateOffering, useListResidences, getListOfferingsQueryKey, type Offering } from "@workspace/api-client-react";
+import {
+  useListOfferings,
+  useCreateOffering,
+  useUpdateOffering,
+  useListResidences,
+  useGetPaymentPlanSettings,
+  getListOfferingsQueryKey,
+  type Offering,
+} from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Briefcase, Plus } from "lucide-react";
+import { Briefcase, Plus, Info } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 const currency = formatCurrency;
 
@@ -21,8 +29,41 @@ function statusVariant(s: string) {
   return "outline";
 }
 
-type OfferingFormState = { name: string; residenceId: string; totalBedSpacesAvailable: number; excoQuota: number; publicQuota: number; bedsPerRoomRef: number; unitPricePlaceholder: number | null; status: string; openingDate: string; closingDate: string; notes: string };
-const EMPTY: OfferingFormState = { name: "", residenceId: "", totalBedSpacesAvailable: 0, excoQuota: 0, publicQuota: 0, bedsPerRoomRef: 6, unitPricePlaceholder: null, status: "open", openingDate: "", closingDate: "", notes: "" };
+function offeringTypeLabel(t: string) {
+  if (t === "lease") return "Lease";
+  if (t === "outright") return "Outright Sale";
+  return t;
+}
+
+type OfferingFormState = {
+  name: string;
+  residenceId: string;
+  totalBedSpacesAvailable: number;
+  trinityQuota: number;
+  publicQuota: number;
+  bedsPerRoomRef: number;
+  offeringType: string;
+  unitPricePlaceholder: number | null;
+  status: string;
+  openingDate: string;
+  closingDate: string;
+  notes: string;
+};
+
+const EMPTY: OfferingFormState = {
+  name: "",
+  residenceId: "",
+  totalBedSpacesAvailable: 0,
+  trinityQuota: 0,
+  publicQuota: 0,
+  bedsPerRoomRef: 6,
+  offeringType: "outright",
+  unitPricePlaceholder: null,
+  status: "open",
+  openingDate: "",
+  closingDate: "",
+  notes: "",
+};
 
 export default function Offerings() {
   const [open, setOpen] = useState(false);
@@ -32,13 +73,27 @@ export default function Offerings() {
   const qc = useQueryClient();
   const { data: offerings, isLoading } = useListOfferings();
   const { data: residences } = useListResidences();
+  const { data: paymentPlans } = useGetPaymentPlanSettings();
   const createOffering = useCreateOffering();
   const updateOffering = useUpdateOffering();
 
   const openCreate = () => { setEditingId(null); setForm({ ...EMPTY }); setOpen(true); };
   const openEdit = (o: Offering) => {
     setEditingId(o.id);
-    setForm({ name: o.name, residenceId: String(o.residenceId), totalBedSpacesAvailable: o.totalBedSpacesAvailable, excoQuota: o.excoQuota, publicQuota: o.publicQuota, bedsPerRoomRef: o.bedsPerRoomRef, unitPricePlaceholder: o.unitPricePlaceholder ?? null, status: o.status, openingDate: o.openingDate ?? "", closingDate: o.closingDate ?? "", notes: o.notes ?? "" });
+    setForm({
+      name: o.name,
+      residenceId: String(o.residenceId),
+      totalBedSpacesAvailable: o.totalBedSpacesAvailable,
+      trinityQuota: o.trinityQuota,
+      publicQuota: o.publicQuota,
+      bedsPerRoomRef: o.bedsPerRoomRef,
+      offeringType: o.offeringType,
+      unitPricePlaceholder: o.unitPricePlaceholder ?? null,
+      status: o.status,
+      openingDate: o.openingDate ?? "",
+      closingDate: o.closingDate ?? "",
+      notes: o.notes ?? "",
+    });
     setOpen(true);
   };
 
@@ -52,6 +107,9 @@ export default function Offerings() {
     qc.invalidateQueries({ queryKey: getListOfferingsQueryKey() });
     setOpen(false);
   };
+
+  const surcharge4x = paymentPlans?.surcharge4x ?? 10;
+  const surcharge12x = paymentPlans?.surcharge12x ?? 15;
 
   return (
     <AdminLayout>
@@ -67,9 +125,10 @@ export default function Offerings() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Residence</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Total Beds</TableHead>
-                <TableHead>Exco Quota</TableHead>
+                <TableHead>Trinity Group Quota</TableHead>
                 <TableHead>Public Quota</TableHead>
                 <TableHead>Unit Price</TableHead>
                 <TableHead>Opening</TableHead>
@@ -81,9 +140,12 @@ export default function Offerings() {
                 <TableRow key={o.id} data-testid={`offering-row-${o.id}`}>
                   <TableCell className="font-medium">{o.name}</TableCell>
                   <TableCell>{o.residenceName || "-"}</TableCell>
+                  <TableCell>
+                    <Badge variant={o.offeringType === "lease" ? "outline" : "secondary"}>{offeringTypeLabel(o.offeringType)}</Badge>
+                  </TableCell>
                   <TableCell><Badge variant={statusVariant(o.status)}>{o.status}</Badge></TableCell>
                   <TableCell>{o.totalBedSpacesAvailable}</TableCell>
-                  <TableCell>{o.excoQuota}</TableCell>
+                  <TableCell>{o.trinityQuota}</TableCell>
                   <TableCell>{o.publicQuota}</TableCell>
                   <TableCell>{o.unitPricePlaceholder ? currency(o.unitPricePlaceholder) : "-"}</TableCell>
                   <TableCell>{o.openingDate || "-"}</TableCell>
@@ -109,11 +171,16 @@ export default function Offerings() {
                 <SelectContent>{residences?.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>Total Bed Spaces</Label><Input type="number" value={form.totalBedSpacesAvailable} onChange={(e) => setForm({ ...form, totalBedSpacesAvailable: parseInt(e.target.value) || 0 })} /></div>
-            <div><Label>Exco Quota</Label><Input type="number" value={form.excoQuota} onChange={(e) => setForm({ ...form, excoQuota: parseInt(e.target.value) || 0 })} /></div>
-            <div><Label>Public Quota</Label><Input type="number" value={form.publicQuota} onChange={(e) => setForm({ ...form, publicQuota: parseInt(e.target.value) || 0 })} /></div>
-            <div><Label>Beds Per Room Ref</Label><Input type="number" value={form.bedsPerRoomRef} onChange={(e) => setForm({ ...form, bedsPerRoomRef: parseInt(e.target.value) || 6 })} /></div>
-            <div><Label>Unit Price (₦)</Label><Input type="number" value={form.unitPricePlaceholder ?? ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+            <div>
+              <Label>Offering Type</Label>
+              <Select value={form.offeringType} onValueChange={(v) => setForm({ ...form, offeringType: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="outright">Outright Sale</SelectItem>
+                  <SelectItem value="lease">Lease</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
@@ -125,8 +192,22 @@ export default function Offerings() {
                 </SelectContent>
               </Select>
             </div>
+            <div><Label>Total Bed Spaces</Label><Input type="number" value={form.totalBedSpacesAvailable} onChange={(e) => setForm({ ...form, totalBedSpacesAvailable: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Trinity Group Quota</Label><Input type="number" value={form.trinityQuota} onChange={(e) => setForm({ ...form, trinityQuota: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Public Quota</Label><Input type="number" value={form.publicQuota} onChange={(e) => setForm({ ...form, publicQuota: parseInt(e.target.value) || 0 })} /></div>
+            <div><Label>Beds Per Room Ref</Label><Input type="number" value={form.bedsPerRoomRef} onChange={(e) => setForm({ ...form, bedsPerRoomRef: parseInt(e.target.value) || 6 })} /></div>
+            <div><Label>Unit Price (₦)</Label><Input type="number" value={form.unitPricePlaceholder ?? ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value ? parseFloat(e.target.value) : null })} /></div>
             <div><Label>Opening Date</Label><Input type="date" value={form.openingDate} onChange={(e) => setForm({ ...form, openingDate: e.target.value })} /></div>
             <div><Label>Closing Date</Label><Input type="date" value={form.closingDate} onChange={(e) => setForm({ ...form, closingDate: e.target.value })} /></div>
+            <div className="col-span-2">
+              <div className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
+                <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                <span>
+                  Payment plans: Full payment (no surcharge) · 4 installments (+{surcharge4x}%) · 12 installments (+{surcharge12x}%). Trinity Group members pay base price on all plans. Configure rates in Settings → Payment Plans.
+                </span>
+              </div>
+            </div>
+            <div className="col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

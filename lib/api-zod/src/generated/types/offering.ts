@@ -13,9 +13,11 @@ export interface Offering {
   /** @nullable */
   residenceName?: string | null;
   totalBedSpacesAvailable: number;
-  excoQuota: number;
+  trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
+  /** lease or outright */
+  offeringType: string;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;

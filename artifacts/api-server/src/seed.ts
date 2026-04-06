@@ -15,6 +15,7 @@ import {
   investorStatementsTable,
   noticesTable,
   auditLogsTable,
+  systemSettingsTable,
   type Residence,
   type FinancialPeriod,
 } from "@workspace/db/schema";
@@ -41,6 +42,25 @@ async function seed() {
   await db.delete(noticesTable);
   await db.delete(auditLogsTable);
   await db.delete(usersTable);
+  await db.delete(systemSettingsTable);
+
+  // ─── SYSTEM SETTINGS ─────────────────────────────────────────────────────────
+  await db.insert(systemSettingsTable).values([
+    {
+      key: "installment_surcharge_4x",
+      value: "10",
+      description: "Surcharge percentage for 4-installment payment plan",
+      category: "payment_plans",
+      updatedBy: "system",
+    },
+    {
+      key: "installment_surcharge_12x",
+      value: "15",
+      description: "Surcharge percentage for 12-installment payment plan",
+      category: "payment_plans",
+      updatedBy: "system",
+    },
+  ]);
 
   // ─── RESIDENCES ──────────────────────────────────────────────────────────────
   const [nileHouse, cedarHall] = await db
@@ -284,9 +304,10 @@ async function seed() {
         name: "Nile House 2024 Investment Round",
         residenceId: nileHouse.id,
         totalBedSpacesAvailable: 120,
-        excoQuota: 30,
+        trinityQuota: 30,
         publicQuota: 90,
         bedsPerRoomRef: 6,
+        offeringType: "outright",
         unitPricePlaceholder: "15000",
         status: "closed",
         openingDate: "2024-02-01",
@@ -296,9 +317,10 @@ async function seed() {
         name: "Cedar Hall 2024/25 Round",
         residenceId: cedarHall.id,
         totalBedSpacesAvailable: 100,
-        excoQuota: 20,
+        trinityQuota: 20,
         publicQuota: 80,
         bedsPerRoomRef: 6,
+        offeringType: "lease",
         unitPricePlaceholder: "14500",
         status: "open",
         openingDate: "2024-09-01",
@@ -378,7 +400,7 @@ async function seed() {
       campus: "Yaba Campus",
       address: "7 Baobab Boulevard, Yaba, Lagos",
       buildingName: "Baobab Towers",
-      description: "Premium on-campus hostel in Yaba, Lagos — 600 bed spaces across 5 floors with EXCO and public investment tracks",
+      description: "Premium on-campus hostel in Yaba, Lagos — 600 bed spaces across 5 floors with Trinity Group and public investment tracks",
       numberOfFloors: 5,
       totalRooms: 100,
       bedsPerRoom: 6,
@@ -508,15 +530,15 @@ async function seed() {
   ]);
 
   // ─── BAOBAB TOWERS — NEW INVESTORS ───────────────────────────────────────────
-  // EXCO investors (tagged sourceType: "exco" on ownership records)
+  // Trinity Group investors (tagged sourceType: "trinity" on ownership records)
   const baoInvestors = await db
     .insert(investorsTable)
     .values([
-      // EXCO track
-      { fullName: "Prof. Nana Darko", email: "n.darko@yabauni.edu.ng", phone: "+234 801 100 0010", investorType: "individual", address: "3 University Road, Yaba, Lagos", notes: "EXCO member" },
-      { fullName: "Dr. Akosua Frimpong", email: "a.frimpong@yabauni.edu.ng", phone: "+234 802 200 0020", investorType: "individual", address: "15 Faculty Lane, Yaba, Lagos", notes: "EXCO member" },
-      { fullName: "Emmanuel Acheampong", email: "e.acheampong@uniboard.ng", phone: "+234 803 300 0030", investorType: "individual", address: "22 Council Close, Lagos Island", notes: "EXCO member" },
-      { fullName: "Grace Owusu-Agyei", email: "g.owusu@adminoffice.ng", phone: "+234 804 400 0040", investorType: "individual", address: "8 Admin Court, Yaba, Lagos", notes: "EXCO member" },
+      // Trinity Group track
+      { fullName: "Prof. Nana Darko", email: "n.darko@yabauni.edu.ng", phone: "+234 801 100 0010", investorType: "individual", address: "3 University Road, Yaba, Lagos", isTrinityMember: true, notes: "Trinity Group member" },
+      { fullName: "Dr. Akosua Frimpong", email: "a.frimpong@yabauni.edu.ng", phone: "+234 802 200 0020", investorType: "individual", address: "15 Faculty Lane, Yaba, Lagos", isTrinityMember: true, notes: "Trinity Group member" },
+      { fullName: "Emmanuel Acheampong", email: "e.acheampong@uniboard.ng", phone: "+234 803 300 0030", investorType: "individual", address: "22 Council Close, Lagos Island", isTrinityMember: true, notes: "Trinity Group member" },
+      { fullName: "Grace Owusu-Agyei", email: "g.owusu@adminoffice.ng", phone: "+234 804 400 0040", investorType: "individual", address: "8 Admin Court, Yaba, Lagos", isTrinityMember: true, notes: "Trinity Group member" },
       // PUBLIC track
       { fullName: "Horizon Capital Ltd", email: "invest@horizoncapital.ng", phone: "+234 805 500 0050", investorType: "organisation", organisationName: "Horizon Capital Ltd", address: "40 Marina Street, Lagos Island" },
       { fullName: "Silas Adu-Boahen", email: "s.aduboahen@privateinv.ng", phone: "+234 806 600 0060", investorType: "individual", address: "17 Palm Grove, Surulere, Lagos" },
@@ -535,14 +557,15 @@ async function seed() {
       name: "Baobab Towers 2025 Investment Round",
       residenceId: baobabTowers.id,
       totalBedSpacesAvailable: 540,
-      excoQuota: 150,
+      trinityQuota: 150,
       publicQuota: 390,
       bedsPerRoomRef: 6,
+      offeringType: "outright",
       unitPricePlaceholder: "19500",
       status: "open",
       openingDate: "2025-01-15",
       closingDate: "2025-06-30",
-      notes: "EXCO rate: NGN 14,000 per bed space. Public market rate: NGN 19,500 per bed space.",
+      notes: "Trinity Group rate: NGN 14,000 per bed space (surcharge exempt). Public market rate: NGN 19,500 per bed space.",
     })
     .returning();
 
@@ -555,20 +578,20 @@ async function seed() {
     .where(eq(investorsTable.fullName, "Kwame Mensah"))
     .limit(1);
 
-  // EXCO ownership records (sourceType: "exco", discounted price NGN 14,000/bed)
-  const excoOwnership = [
+  // Trinity Group ownership records (sourceType: "trinity", discounted price NGN 14,000/bed)
+  const trinityOwnership = [
     { investorId: profDarko.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-01" },
     { investorId: drFrimpong.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-03" },
     { investorId: acheampong.id, bedSpacesOwned: 45, amount: "630000.00", purchaseDate: "2025-02-05" },
     { investorId: graceOwusu.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-07" },
     ...(kwame ? [{ investorId: kwame.id, bedSpacesOwned: 15, amount: "210000.00", purchaseDate: "2025-02-10" }] : []),
   ];
-  for (const o of excoOwnership) {
+  for (const o of trinityOwnership) {
     await db.insert(ownershipRecordsTable).values({
       ...o,
       residenceId: baobabTowers.id,
       offeringId: baoOffering.id,
-      sourceType: "exco",
+      sourceType: "trinity",
       status: "active",
     });
   }
@@ -603,7 +626,7 @@ async function seed() {
   const baoDenominator = 560;
 
   const allBaoOwnership = [
-    ...excoOwnership.map((o) => ({ ...o, sourceType: "exco" })),
+    ...trinityOwnership.map((o) => ({ ...o, sourceType: "trinity" })),
     ...publicOwnership.map((o) => ({ ...o, sourceType: "offering" })),
   ];
 
@@ -630,12 +653,12 @@ async function seed() {
     { entityType: "residence", entityId: String(cedarHall.id), action: "create", summary: "Created residence Cedar Hall" },
     { entityType: "residence", entityId: String(baobabTowers.id), action: "create", summary: "Created residence Baobab Towers, Yaba Lagos" },
     { entityType: "offering", entityId: String(nileOffering.id), action: "create", summary: "Created offering: Nile House 2024 Investment Round" },
-    { entityType: "offering", entityId: String(baoOffering.id), action: "create", summary: "Created offering: Baobab Towers 2025 Investment Round (EXCO + Public split)" },
+    { entityType: "offering", entityId: String(baoOffering.id), action: "create", summary: "Created offering: Baobab Towers 2025 Investment Round (Trinity Group + Public split)" },
     { entityType: "ownership", entityId: "1", action: "create", summary: "Investor Kwame Mensah acquired 12 bed spaces in Nile House" },
-    { entityType: "ownership", entityId: "bao-exco", action: "create", summary: "4 EXCO investors + Kwame Mensah acquired 150 bed spaces in Baobab Towers (EXCO track)" },
+    { entityType: "ownership", entityId: "bao-trinity", action: "create", summary: "4 Trinity Group investors + Kwame Mensah acquired 150 bed spaces in Baobab Towers (Trinity Group track)" },
     { entityType: "ownership", entityId: "bao-public", action: "create", summary: "5 public investors + Kwame Mensah acquired 306 bed spaces in Baobab Towers (public track)" },
     { entityType: "statement", entityId: "1", action: "generate", summary: "Generated investor statements for Nile House 2024/25" },
-    { entityType: "statement", entityId: "bao", action: "generate", summary: "Generated investor statements for Baobab Towers 2024/25 (EXCO + public)" },
+    { entityType: "statement", entityId: "bao", action: "generate", summary: "Generated investor statements for Baobab Towers 2024/25 (Trinity Group + public)" },
     { entityType: "expense", entityId: "1", action: "approve", summary: "Approved maintenance expense for Nile House" },
   ]);
 

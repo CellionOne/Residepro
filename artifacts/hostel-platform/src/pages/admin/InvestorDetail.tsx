@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, ArrowLeft } from "lucide-react";
+import { Users, ArrowLeft, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
@@ -29,10 +29,15 @@ export default function InvestorDetail() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <Button variant="ghost" size="sm" onClick={() => navigate("/investors")} data-testid="back-to-investors"><ArrowLeft className="w-4 h-4 mr-1" />Investors</Button>
           <Users className="w-6 h-6" />
           <h1 className="text-2xl font-bold tracking-tight" data-testid="investor-name">{portfolio.investorName}</h1>
+          {portfolio.isTrinityMember && (
+            <Badge variant="default" className="gap-1 bg-purple-600 hover:bg-purple-700 text-sm" data-testid="trinity-badge">
+              <ShieldCheck className="w-3.5 h-3.5" /> Trinity Group
+            </Badge>
+          )}
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">

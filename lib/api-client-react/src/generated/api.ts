@@ -93,6 +93,7 @@ import type {
   OccupancySnapshot,
   Offering,
   OwnershipRecord,
+  PaymentPlanSettings,
   Residence,
   ResidenceOccupancyStat,
   ResidenceRevenueStat,
@@ -8926,6 +8927,169 @@ export function useListSettings<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get payment plan surcharge rates
+ */
+export const getGetPaymentPlanSettingsUrl = () => {
+  return `/api/settings/payment-plans`;
+};
+
+export const getPaymentPlanSettings = async (
+  options?: RequestInit,
+): Promise<PaymentPlanSettings> => {
+  return customFetch<PaymentPlanSettings>(getGetPaymentPlanSettingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPaymentPlanSettingsQueryKey = () => {
+  return [`/api/settings/payment-plans`] as const;
+};
+
+export const getGetPaymentPlanSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPaymentPlanSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentPlanSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPaymentPlanSettingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPaymentPlanSettings>>
+  > = ({ signal }) => getPaymentPlanSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentPlanSettings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPaymentPlanSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPaymentPlanSettings>>
+>;
+export type GetPaymentPlanSettingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get payment plan surcharge rates
+ */
+
+export function useGetPaymentPlanSettings<
+  TData = Awaited<ReturnType<typeof getPaymentPlanSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentPlanSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPaymentPlanSettingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update payment plan surcharge rates (admin and finance only)
+ */
+export const getUpdatePaymentPlanSettingsUrl = () => {
+  return `/api/settings/payment-plans`;
+};
+
+export const updatePaymentPlanSettings = async (
+  paymentPlanSettings: PaymentPlanSettings,
+  options?: RequestInit,
+): Promise<PaymentPlanSettings> => {
+  return customFetch<PaymentPlanSettings>(getUpdatePaymentPlanSettingsUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(paymentPlanSettings),
+  });
+};
+
+export const getUpdatePaymentPlanSettingsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePaymentPlanSettings>>,
+    TError,
+    { data: BodyType<PaymentPlanSettings> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updatePaymentPlanSettings>>,
+  TError,
+  { data: BodyType<PaymentPlanSettings> },
+  TContext
+> => {
+  const mutationKey = ["updatePaymentPlanSettings"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updatePaymentPlanSettings>>,
+    { data: BodyType<PaymentPlanSettings> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updatePaymentPlanSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdatePaymentPlanSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updatePaymentPlanSettings>>
+>;
+export type UpdatePaymentPlanSettingsMutationBody =
+  BodyType<PaymentPlanSettings>;
+export type UpdatePaymentPlanSettingsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update payment plan surcharge rates (admin and finance only)
+ */
+export const useUpdatePaymentPlanSettings = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePaymentPlanSettings>>,
+    TError,
+    { data: BodyType<PaymentPlanSettings> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updatePaymentPlanSettings>>,
+  TError,
+  { data: BodyType<PaymentPlanSettings> },
+  TContext
+> => {
+  return useMutation(getUpdatePaymentPlanSettingsMutationOptions(options));
+};
 
 /**
  * @summary Create or update a system setting

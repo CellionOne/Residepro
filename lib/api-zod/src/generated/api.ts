@@ -533,7 +533,8 @@ export const ListInvestorsResponseItem = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
-  clerkUserId: zod.string().nullish(),
+  replitUserId: zod.string().nullish(),
+  isTrinityMember: zod.boolean(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -550,7 +551,8 @@ export const CreateInvestorBody = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
-  clerkUserId: zod.string().nullish(),
+  replitUserId: zod.string().nullish(),
+  isTrinityMember: zod.boolean().optional(),
   notes: zod.string().nullish(),
 });
 
@@ -569,7 +571,8 @@ export const GetInvestorResponse = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
-  clerkUserId: zod.string().nullish(),
+  replitUserId: zod.string().nullish(),
+  isTrinityMember: zod.boolean(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -589,6 +592,7 @@ export const UpdateInvestorBody = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string().nullish(),
   organisationName: zod.string().nullish(),
+  isTrinityMember: zod.boolean().nullish(),
   notes: zod.string().nullish(),
 });
 
@@ -600,7 +604,8 @@ export const UpdateInvestorResponse = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
-  clerkUserId: zod.string().nullish(),
+  replitUserId: zod.string().nullish(),
+  isTrinityMember: zod.boolean(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -616,6 +621,7 @@ export const GetInvestorPortfolioParams = zod.object({
 export const GetInvestorPortfolioResponse = zod.object({
   investorId: zod.number(),
   investorName: zod.string(),
+  isTrinityMember: zod.boolean(),
   totalBedSpacesOwned: zod.number(),
   roomEquivalentOwned: zod.number(),
   residenceCount: zod.number(),
@@ -670,9 +676,10 @@ export const ListOfferingsResponseItem = zod.object({
   residenceId: zod.number(),
   residenceName: zod.string().nullish(),
   totalBedSpacesAvailable: zod.number(),
-  excoQuota: zod.number(),
+  trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
+  offeringType: zod.string().describe("lease or outright"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -690,9 +697,10 @@ export const CreateOfferingBody = zod.object({
   name: zod.string(),
   residenceId: zod.number(),
   totalBedSpacesAvailable: zod.number(),
-  excoQuota: zod.number(),
+  trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
+  offeringType: zod.string().optional(),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -713,9 +721,10 @@ export const GetOfferingResponse = zod.object({
   residenceId: zod.number(),
   residenceName: zod.string().nullish(),
   totalBedSpacesAvailable: zod.number(),
-  excoQuota: zod.number(),
+  trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
+  offeringType: zod.string().describe("lease or outright"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -735,8 +744,9 @@ export const UpdateOfferingParams = zod.object({
 export const UpdateOfferingBody = zod.object({
   name: zod.string().nullish(),
   totalBedSpacesAvailable: zod.number().nullish(),
-  excoQuota: zod.number().nullish(),
+  trinityQuota: zod.number().nullish(),
   publicQuota: zod.number().nullish(),
+  offeringType: zod.string().nullish(),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string().nullish(),
   openingDate: zod.string().nullish(),
@@ -750,9 +760,10 @@ export const UpdateOfferingResponse = zod.object({
   residenceId: zod.number(),
   residenceName: zod.string().nullish(),
   totalBedSpacesAvailable: zod.number(),
-  excoQuota: zod.number(),
+  trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
+  offeringType: zod.string().describe("lease or outright"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -2081,6 +2092,39 @@ export const ListSettingsResponseItem = zod.object({
 export const ListSettingsResponse = zod.array(ListSettingsResponseItem);
 
 /**
+ * @summary Get payment plan surcharge rates
+ */
+export const GetPaymentPlanSettingsResponse = zod.object({
+  surcharge4x: zod
+    .number()
+    .describe("Surcharge percentage for 4-installment plan (e.g. 10 = 10%)"),
+  surcharge12x: zod
+    .number()
+    .describe("Surcharge percentage for 12-installment plan (e.g. 15 = 15%)"),
+});
+
+/**
+ * @summary Update payment plan surcharge rates (admin and finance only)
+ */
+export const UpdatePaymentPlanSettingsBody = zod.object({
+  surcharge4x: zod
+    .number()
+    .describe("Surcharge percentage for 4-installment plan (e.g. 10 = 10%)"),
+  surcharge12x: zod
+    .number()
+    .describe("Surcharge percentage for 12-installment plan (e.g. 15 = 15%)"),
+});
+
+export const UpdatePaymentPlanSettingsResponse = zod.object({
+  surcharge4x: zod
+    .number()
+    .describe("Surcharge percentage for 4-installment plan (e.g. 10 = 10%)"),
+  surcharge12x: zod
+    .number()
+    .describe("Surcharge percentage for 12-installment plan (e.g. 15 = 15%)"),
+});
+
+/**
  * @summary Create or update a system setting
  */
 export const UpsertSettingParams = zod.object({
@@ -2126,6 +2170,7 @@ export const GetAuthMeResponse = zod.object({
 export const GetMyPortfolioResponse = zod.object({
   investorId: zod.number(),
   investorName: zod.string(),
+  isTrinityMember: zod.boolean(),
   totalBedSpacesOwned: zod.number(),
   roomEquivalentOwned: zod.number(),
   residenceCount: zod.number(),

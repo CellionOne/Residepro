@@ -9,12 +9,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Plus } from "lucide-react";
+import { Users, Plus, ShieldCheck } from "lucide-react";
 
-const EMPTY_FORM = { fullName: "", email: "", phone: "", address: "", investorType: "individual", organisationName: "", notes: "" };
+const EMPTY_FORM = {
+  fullName: "",
+  email: "",
+  phone: "",
+  address: "",
+  investorType: "individual",
+  organisationName: "",
+  isTrinityMember: false,
+  notes: "",
+};
 
 export default function Investors() {
   const [, navigate] = useLocation();
@@ -30,7 +40,16 @@ export default function Investors() {
   const openCreate = () => { setEditingId(null); setForm({ ...EMPTY_FORM }); setOpen(true); };
   const openEdit = (inv: Investor) => {
     setEditingId(inv.id);
-    setForm({ fullName: inv.fullName, email: inv.email, phone: inv.phone || "", address: inv.address || "", investorType: inv.investorType, organisationName: inv.organisationName || "", notes: inv.notes || "" });
+    setForm({
+      fullName: inv.fullName,
+      email: inv.email,
+      phone: inv.phone || "",
+      address: inv.address || "",
+      investorType: inv.investorType,
+      organisationName: inv.organisationName || "",
+      isTrinityMember: inv.isTrinityMember ?? false,
+      notes: inv.notes || "",
+    });
     setOpen(true);
   };
 
@@ -64,6 +83,7 @@ export default function Investors() {
                 <TableHead>Phone</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Organisation</TableHead>
+                <TableHead>Trinity Group</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -71,12 +91,23 @@ export default function Investors() {
               {investors?.map((inv) => (
                 <TableRow key={inv.id} data-testid={`investor-row-${inv.id}`}>
                   <TableCell>
-                    <button className="font-medium text-primary hover:underline" onClick={() => navigate(`/investors/${inv.id}`)} data-testid={`investor-link-${inv.id}`}>{inv.fullName}</button>
+                    <div className="flex items-center gap-2">
+                      <button className="font-medium text-primary hover:underline" onClick={() => navigate(`/investors/${inv.id}`)} data-testid={`investor-link-${inv.id}`}>{inv.fullName}</button>
+                    </div>
                   </TableCell>
                   <TableCell>{inv.email}</TableCell>
                   <TableCell>{inv.phone || "-"}</TableCell>
                   <TableCell><Badge variant="outline">{inv.investorType}</Badge></TableCell>
                   <TableCell>{inv.organisationName || "-"}</TableCell>
+                  <TableCell>
+                    {inv.isTrinityMember ? (
+                      <Badge variant="default" className="gap-1 bg-purple-600 hover:bg-purple-700">
+                        <ShieldCheck className="w-3 h-3" /> Trinity Group
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Button size="sm" variant="outline" onClick={() => openEdit(inv)} data-testid={`edit-investor-${inv.id}`}>Edit</Button>
                   </TableCell>
@@ -106,6 +137,22 @@ export default function Investors() {
               </Select>
             </div>
             <div><Label>Organisation Name</Label><Input value={form.organisationName} onChange={(e) => setForm({ ...form, organisationName: e.target.value })} /></div>
+            <div className="col-span-2">
+              <div className="flex items-center gap-3 rounded-md border px-3 py-2.5">
+                <Checkbox
+                  id="trinity-member"
+                  checked={form.isTrinityMember}
+                  onCheckedChange={(checked) => setForm({ ...form, isTrinityMember: !!checked })}
+                />
+                <div>
+                  <Label htmlFor="trinity-member" className="cursor-pointer font-medium flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-purple-600" />
+                    Trinity Group Member
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-0.5">Trinity Group members are exempt from installment surcharges on all payment plans.</p>
+                </div>
+              </div>
+            </div>
             <div className="col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
           </div>
           <DialogFooter>

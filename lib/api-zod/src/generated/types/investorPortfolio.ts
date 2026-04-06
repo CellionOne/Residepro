@@ -11,6 +11,7 @@ import type { OwnershipRecord } from "./ownershipRecord";
 export interface InvestorPortfolio {
   investorId: number;
   investorName: string;
+  isTrinityMember: boolean;
   totalBedSpacesOwned: number;
   roomEquivalentOwned: number;
   residenceCount: number;

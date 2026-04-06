@@ -38,6 +38,8 @@ tags:
     description: Notice/announcement management
   - name: audit
     description: Audit log
+  - name: settings
+    description: System settings and configuration
   - name: dashboard
     description: Dashboard summary data
   - name: reports
@@ -2024,6 +2026,36 @@ paths:
                 items:
                   $ref: "#/components/schemas/SystemSetting"
 
+  /settings/payment-plans:
+    get:
+      operationId: getPaymentPlanSettings
+      tags: [settings]
+      summary: Get payment plan surcharge rates
+      responses:
+        "200":
+          description: Current surcharge rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlanSettings"
+    put:
+      operationId: updatePaymentPlanSettings
+      tags: [settings]
+      summary: Update payment plan surcharge rates (admin and finance only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentPlanSettings"
+      responses:
+        "200":
+          description: Updated surcharge rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlanSettings"
+
   /settings/{key}:
     put:
       operationId: upsertSetting
@@ -2863,8 +2895,10 @@ components:
           type: string
         organisationName:
           type: ["string", "null"]
-        clerkUserId:
+        replitUserId:
           type: ["string", "null"]
+        isTrinityMember:
+          type: boolean
         notes:
           type: ["string", "null"]
         createdAt:
@@ -2878,6 +2912,7 @@ components:
         - fullName
         - email
         - investorType
+        - isTrinityMember
         - createdAt
         - updatedAt
 
@@ -2896,8 +2931,10 @@ components:
           type: string
         organisationName:
           type: ["string", "null"]
-        clerkUserId:
+        replitUserId:
           type: ["string", "null"]
+        isTrinityMember:
+          type: boolean
         notes:
           type: ["string", "null"]
       required:
@@ -2920,6 +2957,8 @@ components:
           type: ["string", "null"]
         organisationName:
           type: ["string", "null"]
+        isTrinityMember:
+          type: ["boolean", "null"]
         notes:
           type: ["string", "null"]
 
@@ -2930,6 +2969,8 @@ components:
           type: integer
         investorName:
           type: string
+        isTrinityMember:
+          type: boolean
         totalBedSpacesOwned:
           type: integer
         roomEquivalentOwned:
@@ -2947,6 +2988,7 @@ components:
       required:
         - investorId
         - investorName
+        - isTrinityMember
         - totalBedSpacesOwned
         - roomEquivalentOwned
         - residenceCount
@@ -2967,12 +3009,15 @@ components:
           type: ["string", "null"]
         totalBedSpacesAvailable:
           type: integer
-        excoQuota:
+        trinityQuota:
           type: integer
         publicQuota:
           type: integer
         bedsPerRoomRef:
           type: integer
+        offeringType:
+          type: string
+          description: "lease or outright"
         unitPricePlaceholder:
           type: ["number", "null"]
         status:
@@ -2994,9 +3039,10 @@ components:
         - name
         - residenceId
         - totalBedSpacesAvailable
-        - excoQuota
+        - trinityQuota
         - publicQuota
         - bedsPerRoomRef
+        - offeringType
         - status
         - createdAt
         - updatedAt
@@ -3010,12 +3056,14 @@ components:
           type: integer
         totalBedSpacesAvailable:
           type: integer
-        excoQuota:
+        trinityQuota:
           type: integer
         publicQuota:
           type: integer
         bedsPerRoomRef:
           type: integer
+        offeringType:
+          type: string
         unitPricePlaceholder:
           type: ["number", "null"]
         status:
@@ -3030,7 +3078,7 @@ components:
         - name
         - residenceId
         - totalBedSpacesAvailable
-        - excoQuota
+        - trinityQuota
         - publicQuota
         - bedsPerRoomRef
         - status
@@ -3042,10 +3090,12 @@ components:
           type: ["string", "null"]
         totalBedSpacesAvailable:
           type: ["integer", "null"]
-        excoQuota:
+        trinityQuota:
           type: ["integer", "null"]
         publicQuota:
           type: ["integer", "null"]
+        offeringType:
+          type: ["string", "null"]
         unitPricePlaceholder:
           type: ["number", "null"]
         status:
@@ -4222,6 +4272,19 @@ components:
           nullable: true
         category:
           type: string
+
+    PaymentPlanSettings:
+      type: object
+      properties:
+        surcharge4x:
+          type: number
+          description: "Surcharge percentage for 4-installment plan (e.g. 10 = 10%)"
+        surcharge12x:
+          type: number
+          description: "Surcharge percentage for 12-installment plan (e.g. 15 = 15%)"
+      required:
+        - surcharge4x
+        - surcharge12x
 
     RoleRecord:
       type: object

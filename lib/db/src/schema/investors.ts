@@ -2,6 +2,7 @@ import {
   pgTable,
   serial,
   text,
+  boolean,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -16,6 +17,7 @@ export const investorsTable = pgTable("investors", {
   investorType: text("investor_type").notNull().default("individual"),
   organisationName: text("organisation_name"),
   replitUserId: text("replit_user_id"),
+  isTrinityMember: boolean("is_trinity_member").notNull().default(false),
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

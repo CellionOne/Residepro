@@ -60,7 +60,7 @@ router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
 router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
 router.use("/investor",    requireRoles(ROLES.INVESTOR));
 router.use("/users",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
-router.use("/settings",    requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
+router.use("/settings",    requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER));
 router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
 
 // Sub-routers mounted without path prefix to receive the full path for their own matching

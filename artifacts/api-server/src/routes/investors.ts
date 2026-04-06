@@ -130,6 +130,7 @@ router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
     res.json({
       investorId: id,
       investorName: investor[0].fullName,
+      isTrinityMember: investor[0].isTrinityMember ?? false,
       totalBedSpacesOwned: totalBeds,
       roomEquivalentOwned: totalRoomEquiv,
       residenceCount,

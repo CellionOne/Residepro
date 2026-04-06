@@ -18,7 +18,8 @@ export interface Investor {
   /** @nullable */
   organisationName?: string | null;
   /** @nullable */
-  clerkUserId?: string | null;
+  replitUserId?: string | null;
+  isTrinityMember: boolean;
   /** @nullable */
   notes?: string | null;
   createdAt: Date;

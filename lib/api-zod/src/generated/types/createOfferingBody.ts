@@ -10,9 +10,10 @@ export interface CreateOfferingBody {
   name: string;
   residenceId: number;
   totalBedSpacesAvailable: number;
-  excoQuota: number;
+  trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
+  offeringType?: string;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;
