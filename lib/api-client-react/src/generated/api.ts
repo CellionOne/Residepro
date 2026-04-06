@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ApplyForOfferingBody,
   ApproveExpenseBody,
   AuditLog,
   AuditLogRow,
@@ -69,6 +70,7 @@ import type {
   ImportResult,
   Investor,
   InvestorOccupancyRow,
+  InvestorOffering,
   InvestorOwnershipRow,
   InvestorPortfolio,
   InvestorRegistration,
@@ -95,8 +97,11 @@ import type {
   OccupancyReportRow,
   OccupancySnapshot,
   Offering,
+  OfferingApplication,
+  OfferingApplicationAdmin,
   OwnershipRecord,
   PaymentPlanSettings,
+  PublicOffering,
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
   Residence,
@@ -119,6 +124,7 @@ import type {
   UpdateInvestorBody,
   UpdateNoticeBody,
   UpdateOccupancySnapshotBody,
+  UpdateOfferingApplicationBody,
   UpdateOfferingBody,
   UpdateOwnershipRecordBody,
   UpdateResidenceBody,
@@ -2748,6 +2754,501 @@ export function useGetInvestorPortfolio<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List open offerings (public, no auth required)
+ */
+export const getListPublicOfferingsUrl = () => {
+  return `/api/public/offerings`;
+};
+
+export const listPublicOfferings = async (
+  options?: RequestInit,
+): Promise<PublicOffering[]> => {
+  return customFetch<PublicOffering[]>(getListPublicOfferingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPublicOfferingsQueryKey = () => {
+  return [`/api/public/offerings`] as const;
+};
+
+export const getListPublicOfferingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPublicOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPublicOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPublicOfferingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPublicOfferings>>
+  > = ({ signal }) => listPublicOfferings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPublicOfferings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPublicOfferingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPublicOfferings>>
+>;
+export type ListPublicOfferingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List open offerings (public, no auth required)
+ */
+
+export function useListPublicOfferings<
+  TData = Awaited<ReturnType<typeof listPublicOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPublicOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPublicOfferingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List open offerings with full pricing for investors
+ */
+export const getListInvestorOfferingsUrl = () => {
+  return `/api/investor/offerings`;
+};
+
+export const listInvestorOfferings = async (
+  options?: RequestInit,
+): Promise<InvestorOffering[]> => {
+  return customFetch<InvestorOffering[]>(getListInvestorOfferingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInvestorOfferingsQueryKey = () => {
+  return [`/api/investor/offerings`] as const;
+};
+
+export const getListInvestorOfferingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvestorOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvestorOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInvestorOfferingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listInvestorOfferings>>
+  > = ({ signal }) => listInvestorOfferings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvestorOfferings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListInvestorOfferingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvestorOfferings>>
+>;
+export type ListInvestorOfferingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List open offerings with full pricing for investors
+ */
+
+export function useListInvestorOfferings<
+  TData = Awaited<ReturnType<typeof listInvestorOfferings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvestorOfferings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListInvestorOfferingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List the investor's own EOI applications
+ */
+export const getListMyApplicationsUrl = () => {
+  return `/api/investor/offerings/my-applications`;
+};
+
+export const listMyApplications = async (
+  options?: RequestInit,
+): Promise<OfferingApplication[]> => {
+  return customFetch<OfferingApplication[]>(getListMyApplicationsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyApplicationsQueryKey = () => {
+  return [`/api/investor/offerings/my-applications`] as const;
+};
+
+export const getListMyApplicationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyApplications>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyApplications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyApplicationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMyApplications>>
+  > = ({ signal }) => listMyApplications({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyApplications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMyApplicationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyApplications>>
+>;
+export type ListMyApplicationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List the investor's own EOI applications
+ */
+
+export function useListMyApplications<
+  TData = Awaited<ReturnType<typeof listMyApplications>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyApplications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMyApplicationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit an Expression of Interest for an offering
+ */
+export const getApplyForOfferingUrl = (id: number) => {
+  return `/api/investor/offerings/${id}/apply`;
+};
+
+export const applyForOffering = async (
+  id: number,
+  applyForOfferingBody: ApplyForOfferingBody,
+  options?: RequestInit,
+): Promise<OfferingApplication> => {
+  return customFetch<OfferingApplication>(getApplyForOfferingUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(applyForOfferingBody),
+  });
+};
+
+export const getApplyForOfferingMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyForOffering>>,
+    TError,
+    { id: number; data: BodyType<ApplyForOfferingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof applyForOffering>>,
+  TError,
+  { id: number; data: BodyType<ApplyForOfferingBody> },
+  TContext
+> => {
+  const mutationKey = ["applyForOffering"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof applyForOffering>>,
+    { id: number; data: BodyType<ApplyForOfferingBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return applyForOffering(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApplyForOfferingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof applyForOffering>>
+>;
+export type ApplyForOfferingMutationBody = BodyType<ApplyForOfferingBody>;
+export type ApplyForOfferingMutationError = ErrorType<void>;
+
+/**
+ * @summary Submit an Expression of Interest for an offering
+ */
+export const useApplyForOffering = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyForOffering>>,
+    TError,
+    { id: number; data: BodyType<ApplyForOfferingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof applyForOffering>>,
+  TError,
+  { id: number; data: BodyType<ApplyForOfferingBody> },
+  TContext
+> => {
+  return useMutation(getApplyForOfferingMutationOptions(options));
+};
+
+/**
+ * @summary List all EOI applications for an offering (admin)
+ */
+export const getListOfferingApplicationsUrl = (id: number) => {
+  return `/api/offerings/${id}/applications`;
+};
+
+export const listOfferingApplications = async (
+  id: number,
+  options?: RequestInit,
+): Promise<OfferingApplicationAdmin[]> => {
+  return customFetch<OfferingApplicationAdmin[]>(
+    getListOfferingApplicationsUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListOfferingApplicationsQueryKey = (id: number) => {
+  return [`/api/offerings/${id}/applications`] as const;
+};
+
+export const getListOfferingApplicationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listOfferingApplications>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listOfferingApplications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListOfferingApplicationsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listOfferingApplications>>
+  > = ({ signal }) =>
+    listOfferingApplications(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listOfferingApplications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListOfferingApplicationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listOfferingApplications>>
+>;
+export type ListOfferingApplicationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all EOI applications for an offering (admin)
+ */
+
+export function useListOfferingApplications<
+  TData = Awaited<ReturnType<typeof listOfferingApplications>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listOfferingApplications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListOfferingApplicationsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update EOI application status (admin)
+ */
+export const getUpdateOfferingApplicationUrl = (id: number) => {
+  return `/api/offerings/applications/${id}`;
+};
+
+export const updateOfferingApplication = async (
+  id: number,
+  updateOfferingApplicationBody: UpdateOfferingApplicationBody,
+  options?: RequestInit,
+): Promise<OfferingApplicationAdmin> => {
+  return customFetch<OfferingApplicationAdmin>(
+    getUpdateOfferingApplicationUrl(id),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(updateOfferingApplicationBody),
+    },
+  );
+};
+
+export const getUpdateOfferingApplicationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateOfferingApplication>>,
+    TError,
+    { id: number; data: BodyType<UpdateOfferingApplicationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateOfferingApplication>>,
+  TError,
+  { id: number; data: BodyType<UpdateOfferingApplicationBody> },
+  TContext
+> => {
+  const mutationKey = ["updateOfferingApplication"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateOfferingApplication>>,
+    { id: number; data: BodyType<UpdateOfferingApplicationBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateOfferingApplication(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateOfferingApplicationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateOfferingApplication>>
+>;
+export type UpdateOfferingApplicationMutationBody =
+  BodyType<UpdateOfferingApplicationBody>;
+export type UpdateOfferingApplicationMutationError = ErrorType<void>;
+
+/**
+ * @summary Update EOI application status (admin)
+ */
+export const useUpdateOfferingApplication = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateOfferingApplication>>,
+    TError,
+    { id: number; data: BodyType<UpdateOfferingApplicationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateOfferingApplication>>,
+  TError,
+  { id: number; data: BodyType<UpdateOfferingApplicationBody> },
+  TContext
+> => {
+  return useMutation(getUpdateOfferingApplicationMutationOptions(options));
+};
 
 /**
  * @summary List open offerings for investors

@@ -15,7 +15,10 @@ import healthRouter from "./health";
 import authRouter from "./auth";
 import storageRouter from "./storage";
 import uploadsRouter from "./uploads";
+import publicRouter from "./public";
 import investorPortalRouter from "./investor-portal";
+import investorOfferingsRouter from "./investor-offerings";
+import offeringApplicationsRouter from "./offering-applications";
 import kycRouter from "./kyc";
 import marketplaceRouter from "./marketplace";
 import dashboardRouter from "./dashboard";
@@ -50,6 +53,9 @@ router.use(storageRouter);
 
 // Upload routes — auth is checked inline (unauthenticated requests return 401)
 router.use(uploadsRouter);
+
+// Public routes (no auth required) — must come before requireAuth
+router.use(publicRouter);
 
 router.use(requireAuth);
 
@@ -129,6 +135,25 @@ router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMI
 router.use("/kyc",              requireRoles(...ADMIN_ROLES));
 // API contract alias admin endpoints (same guard as /kyc)
 router.use("/kyc-applications", requireRoles(...ADMIN_ROLES));
+router.use("/investor/offerings", requireRoles(ROLES.INVESTOR));
+// /investor/offerings KYC gate (same grandfathering rule)
+router.use("/investor/offerings", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const rows = await db
+      .select({ kycStatus: investorRegistrationsTable.kycStatus })
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
+      .limit(1);
+    if (!rows.length) { next(); return; }
+    if (rows[0].kycStatus !== "verified") {
+      res.status(403).json({ error: "KYC verification required to access the investment marketplace." });
+      return;
+    }
+    next();
+  } catch {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 router.use("/marketplace", requireRoles(ROLES.INVESTOR));
 // Marketplace KYC gate. Same grandfathering rule: no registration row = allowed.
 router.use("/marketplace", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -168,6 +193,8 @@ router.use(noticesRouter);
 router.use(auditRouter);
 router.use(reportsRouter);
 router.use(investorPortalRouter);
+router.use(investorOfferingsRouter);
+router.use(offeringApplicationsRouter);
 router.use(kycRouter);
 router.use(marketplaceRouter);
 router.use(usersRouter);

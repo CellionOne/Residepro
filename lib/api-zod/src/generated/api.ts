@@ -668,6 +668,161 @@ export const GetInvestorPortfolioResponse = zod.object({
 });
 
 /**
+ * @summary List open offerings (public, no auth required)
+ */
+export const ListPublicOfferingsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  residenceName: zod.string().nullish(),
+  residenceCampus: zod.string().nullish(),
+  offeringType: zod.enum(["outright", "lease"]),
+  totalBedSpacesAvailable: zod.number(),
+  openingDate: zod.string().nullish(),
+  closingDate: zod.string().nullish(),
+  status: zod.string(),
+});
+export const ListPublicOfferingsResponse = zod.array(
+  ListPublicOfferingsResponseItem,
+);
+
+/**
+ * @summary List open offerings with full pricing for investors
+ */
+export const ListInvestorOfferingsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  residenceId: zod.number().nullish(),
+  residenceName: zod.string().nullish(),
+  residenceCampus: zod.string().nullish(),
+  residenceDescription: zod.string().nullish(),
+  residenceAddress: zod.string().nullish(),
+  residenceAmenities: zod.string().nullish(),
+  totalBedSpacesAvailable: zod.number(),
+  trinityQuota: zod.number(),
+  publicQuota: zod.number(),
+  offeringType: zod.enum(["outright", "lease"]),
+  unitPricePlaceholder: zod.number().nullish(),
+  status: zod.string(),
+  openingDate: zod.string().nullish(),
+  closingDate: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  isTrinityMember: zod.boolean(),
+  pricing: zod.object({
+    full: zod.object({
+      totalPerBed: zod.number(),
+      surchargeRate: zod.number(),
+    }),
+    installment_4: zod.object({
+      totalPerBed: zod.number(),
+      surchargeRate: zod.number(),
+    }),
+    installment_12: zod.object({
+      totalPerBed: zod.number(),
+      surchargeRate: zod.number(),
+    }),
+  }),
+});
+export const ListInvestorOfferingsResponse = zod.array(
+  ListInvestorOfferingsResponseItem,
+);
+
+/**
+ * @summary List the investor's own EOI applications
+ */
+export const ListMyApplicationsResponseItem = zod.object({
+  id: zod.number(),
+  offeringId: zod.number(),
+  offeringName: zod.string().nullish(),
+  paymentPlan: zod.enum(["full", "installment_4", "installment_12"]),
+  bedsRequested: zod.number(),
+  unitPriceSnapshot: zod.number(),
+  surchargeRate: zod.number(),
+  totalAmount: zod.number(),
+  status: zod.enum(["pending", "approved", "paid", "rejected"]),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListMyApplicationsResponse = zod.array(
+  ListMyApplicationsResponseItem,
+);
+
+/**
+ * @summary Submit an Expression of Interest for an offering
+ */
+export const ApplyForOfferingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const applyForOfferingBodyBedsRequestedDefault = 1;
+
+export const ApplyForOfferingBody = zod.object({
+  paymentPlan: zod.enum(["full", "installment_4", "installment_12"]),
+  bedsRequested: zod
+    .number()
+    .min(1)
+    .default(applyForOfferingBodyBedsRequestedDefault),
+  notes: zod.string().nullish(),
+});
+
+/**
+ * @summary List all EOI applications for an offering (admin)
+ */
+export const ListOfferingApplicationsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListOfferingApplicationsResponseItem = zod.object({
+  id: zod.number(),
+  offeringId: zod.number(),
+  investorId: zod.number(),
+  investorName: zod.string().nullish(),
+  investorEmail: zod.string().nullish(),
+  isTrinityMember: zod.boolean().nullish(),
+  paymentPlan: zod.enum(["full", "installment_4", "installment_12"]),
+  bedsRequested: zod.number(),
+  unitPriceSnapshot: zod.number(),
+  surchargeRate: zod.number(),
+  totalAmount: zod.number(),
+  status: zod.enum(["pending", "approved", "paid", "rejected"]),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+export const ListOfferingApplicationsResponse = zod.array(
+  ListOfferingApplicationsResponseItem,
+);
+
+/**
+ * @summary Update EOI application status (admin)
+ */
+export const UpdateOfferingApplicationParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateOfferingApplicationBody = zod.object({
+  status: zod.enum(["pending", "approved", "paid", "rejected"]),
+  notes: zod.string().nullish(),
+});
+
+export const UpdateOfferingApplicationResponse = zod.object({
+  id: zod.number(),
+  offeringId: zod.number(),
+  investorId: zod.number(),
+  investorName: zod.string().nullish(),
+  investorEmail: zod.string().nullish(),
+  isTrinityMember: zod.boolean().nullish(),
+  paymentPlan: zod.enum(["full", "installment_4", "installment_12"]),
+  bedsRequested: zod.number(),
+  unitPriceSnapshot: zod.number(),
+  surchargeRate: zod.number(),
+  totalAmount: zod.number(),
+  status: zod.enum(["pending", "approved", "paid", "rejected"]),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
  * @summary List open offerings for investors
  */
 export const ListMarketplaceOfferingsResponseItem = zod.object({

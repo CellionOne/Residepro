@@ -30,6 +30,7 @@ const adminNavItems = [
   { icon: Users, label: "Investors", href: "/investors" },
   { icon: UserCheck, label: "KYC Applications", href: "/kyc-applications" },
   { icon: Briefcase, label: "Offerings", href: "/offerings" },
+  { icon: Users, label: "EOI Applications", href: "/offering-applications" },
   { icon: FileText, label: "Ownership", href: "/ownership" },
   { icon: Activity, label: "Occupancy", href: "/occupancy" },
   { icon: CreditCard, label: "Revenue", href: "/revenue" },

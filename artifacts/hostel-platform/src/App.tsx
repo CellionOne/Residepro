@@ -30,7 +30,9 @@ import InvestorStatements from "@/pages/investor/InvestorStatements";
 import InvestorRegister from "@/pages/investor/InvestorRegister";
 import InvestorMarketplace from "@/pages/investor/InvestorMarketplace";
 import InvestorOfferingDetail from "@/pages/investor/InvestorOfferingDetail";
+import InvestorOfferings from "@/pages/investor/InvestorOfferings";
 import KycApplications from "@/pages/admin/KycApplications";
+import OfferingApplications from "@/pages/admin/OfferingApplications";
 
 const queryClient = new QueryClient();
 
@@ -214,9 +216,15 @@ function AppRoutes() {
       <Route path="/investor/marketplace/:id">
         <InvestorKycGuard component={InvestorOfferingDetail} />
       </Route>
+      <Route path="/investor/offerings">
+        <InvestorKycGuard component={InvestorOfferings} />
+      </Route>
 
       <Route path="/kyc-applications">
         <RoleGuard component={KycApplications} allowedRoles={ADMIN_ROLES} />
+      </Route>
+      <Route path="/offering-applications">
+        <RoleGuard component={OfferingApplications} allowedRoles={ADMIN_ROLES} />
       </Route>
 
       <Route component={NotFound} />

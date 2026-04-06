@@ -1255,6 +1255,168 @@ export interface RequestUploadUrlResponse {
   metadata?: RequestUploadUrlResponseMetadata;
 }
 
+export type PublicOfferingOfferingType =
+  (typeof PublicOfferingOfferingType)[keyof typeof PublicOfferingOfferingType];
+
+export const PublicOfferingOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
+export interface PublicOffering {
+  id: number;
+  name: string;
+  residenceName?: string | null;
+  residenceCampus?: string | null;
+  offeringType: PublicOfferingOfferingType;
+  totalBedSpacesAvailable: number;
+  openingDate?: string | null;
+  closingDate?: string | null;
+  status: string;
+}
+
+export interface OfferingPricingPlan {
+  totalPerBed: number;
+  surchargeRate: number;
+}
+
+export type InvestorOfferingOfferingType =
+  (typeof InvestorOfferingOfferingType)[keyof typeof InvestorOfferingOfferingType];
+
+export const InvestorOfferingOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
+export type InvestorOfferingPricing = {
+  full: OfferingPricingPlan;
+  installment_4: OfferingPricingPlan;
+  installment_12: OfferingPricingPlan;
+};
+
+export interface InvestorOffering {
+  id: number;
+  name: string;
+  residenceId?: number | null;
+  residenceName?: string | null;
+  residenceCampus?: string | null;
+  residenceDescription?: string | null;
+  residenceAddress?: string | null;
+  residenceAmenities?: string | null;
+  totalBedSpacesAvailable: number;
+  trinityQuota: number;
+  publicQuota: number;
+  offeringType: InvestorOfferingOfferingType;
+  unitPricePlaceholder?: number | null;
+  status: string;
+  openingDate?: string | null;
+  closingDate?: string | null;
+  notes?: string | null;
+  isTrinityMember: boolean;
+  pricing: InvestorOfferingPricing;
+}
+
+export type OfferingApplicationPaymentPlan =
+  (typeof OfferingApplicationPaymentPlan)[keyof typeof OfferingApplicationPaymentPlan];
+
+export const OfferingApplicationPaymentPlan = {
+  full: "full",
+  installment_4: "installment_4",
+  installment_12: "installment_12",
+} as const;
+
+export type OfferingApplicationStatus =
+  (typeof OfferingApplicationStatus)[keyof typeof OfferingApplicationStatus];
+
+export const OfferingApplicationStatus = {
+  pending: "pending",
+  approved: "approved",
+  paid: "paid",
+  rejected: "rejected",
+} as const;
+
+export interface OfferingApplication {
+  id: number;
+  offeringId: number;
+  offeringName?: string | null;
+  paymentPlan: OfferingApplicationPaymentPlan;
+  bedsRequested: number;
+  unitPriceSnapshot: number;
+  surchargeRate: number;
+  totalAmount: number;
+  status: OfferingApplicationStatus;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export type OfferingApplicationAdminPaymentPlan =
+  (typeof OfferingApplicationAdminPaymentPlan)[keyof typeof OfferingApplicationAdminPaymentPlan];
+
+export const OfferingApplicationAdminPaymentPlan = {
+  full: "full",
+  installment_4: "installment_4",
+  installment_12: "installment_12",
+} as const;
+
+export type OfferingApplicationAdminStatus =
+  (typeof OfferingApplicationAdminStatus)[keyof typeof OfferingApplicationAdminStatus];
+
+export const OfferingApplicationAdminStatus = {
+  pending: "pending",
+  approved: "approved",
+  paid: "paid",
+  rejected: "rejected",
+} as const;
+
+export interface OfferingApplicationAdmin {
+  id: number;
+  offeringId: number;
+  investorId: number;
+  investorName?: string | null;
+  investorEmail?: string | null;
+  isTrinityMember?: boolean | null;
+  paymentPlan: OfferingApplicationAdminPaymentPlan;
+  bedsRequested: number;
+  unitPriceSnapshot: number;
+  surchargeRate: number;
+  totalAmount: number;
+  status: OfferingApplicationAdminStatus;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ApplyForOfferingBodyPaymentPlan =
+  (typeof ApplyForOfferingBodyPaymentPlan)[keyof typeof ApplyForOfferingBodyPaymentPlan];
+
+export const ApplyForOfferingBodyPaymentPlan = {
+  full: "full",
+  installment_4: "installment_4",
+  installment_12: "installment_12",
+} as const;
+
+export interface ApplyForOfferingBody {
+  paymentPlan: ApplyForOfferingBodyPaymentPlan;
+  /** @minimum 1 */
+  bedsRequested?: number;
+  notes?: string | null;
+}
+
+export type UpdateOfferingApplicationBodyStatus =
+  (typeof UpdateOfferingApplicationBodyStatus)[keyof typeof UpdateOfferingApplicationBodyStatus];
+
+export const UpdateOfferingApplicationBodyStatus = {
+  pending: "pending",
+  approved: "approved",
+  paid: "paid",
+  rejected: "rejected",
+} as const;
+
+export interface UpdateOfferingApplicationBody {
+  status: UpdateOfferingApplicationBodyStatus;
+  notes?: string | null;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */

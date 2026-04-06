@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: public
+    description: Unauthenticated public endpoints
   - name: kyc
     description: KYC and investor registration management
   - name: storage
@@ -632,6 +634,131 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InvestorPortfolio"
+
+  # ─── PUBLIC (unauthenticated) ────────────────────────────────────────────────
+  /public/offerings:
+    get:
+      operationId: listPublicOfferings
+      tags: [public]
+      summary: List open offerings (public, no auth required)
+      responses:
+        "200":
+          description: List of public offering teasers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicOffering"
+
+  # ─── INVESTOR OFFERINGS (authenticated investors) ─────────────────────────────
+  /investor/offerings:
+    get:
+      operationId: listInvestorOfferings
+      tags: [marketplace]
+      summary: List open offerings with full pricing for investors
+      responses:
+        "200":
+          description: List of offerings with pricing info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorOffering"
+
+  /investor/offerings/my-applications:
+    get:
+      operationId: listMyApplications
+      tags: [marketplace]
+      summary: List the investor's own EOI applications
+      responses:
+        "200":
+          description: List of investor's EOI applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OfferingApplication"
+
+  /investor/offerings/{id}/apply:
+    post:
+      operationId: applyForOffering
+      tags: [marketplace]
+      summary: Submit an Expression of Interest for an offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyForOfferingBody"
+      responses:
+        "201":
+          description: EOI application created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferingApplication"
+        "400":
+          description: Validation error or missing price
+        "404":
+          description: Offering not found or not open
+
+  # ─── OFFERING APPLICATIONS (admin) ───────────────────────────────────────────
+  /offerings/{id}/applications:
+    get:
+      operationId: listOfferingApplications
+      tags: [offerings]
+      summary: List all EOI applications for an offering (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of EOI applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OfferingApplicationAdmin"
+
+  /offerings/applications/{id}:
+    put:
+      operationId: updateOfferingApplication
+      tags: [offerings]
+      summary: Update EOI application status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOfferingApplicationBody"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferingApplicationAdmin"
+        "404":
+          description: Application not found
 
   # ─── MARKETPLACE (investor-accessible) ───────────────────────────────────────
   /marketplace/offerings:
@@ -4742,3 +4869,241 @@ components:
       required:
         - uploadURL
         - objectPath
+
+    PublicOffering:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        residenceName:
+          type: string
+          nullable: true
+        residenceCampus:
+          type: string
+          nullable: true
+        offeringType:
+          type: string
+          enum: [outright, lease]
+        totalBedSpacesAvailable:
+          type: integer
+        openingDate:
+          type: string
+          nullable: true
+        closingDate:
+          type: string
+          nullable: true
+        status:
+          type: string
+      required:
+        - id
+        - name
+        - offeringType
+        - totalBedSpacesAvailable
+        - status
+
+    OfferingPricingPlan:
+      type: object
+      properties:
+        totalPerBed:
+          type: number
+        surchargeRate:
+          type: number
+      required:
+        - totalPerBed
+        - surchargeRate
+
+    InvestorOffering:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        residenceId:
+          type: integer
+          nullable: true
+        residenceName:
+          type: string
+          nullable: true
+        residenceCampus:
+          type: string
+          nullable: true
+        residenceDescription:
+          type: string
+          nullable: true
+        residenceAddress:
+          type: string
+          nullable: true
+        residenceAmenities:
+          type: string
+          nullable: true
+        totalBedSpacesAvailable:
+          type: integer
+        trinityQuota:
+          type: integer
+        publicQuota:
+          type: integer
+        offeringType:
+          type: string
+          enum: [outright, lease]
+        unitPricePlaceholder:
+          type: number
+          nullable: true
+        status:
+          type: string
+        openingDate:
+          type: string
+          nullable: true
+        closingDate:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        isTrinityMember:
+          type: boolean
+        pricing:
+          type: object
+          properties:
+            full:
+              $ref: "#/components/schemas/OfferingPricingPlan"
+            installment_4:
+              $ref: "#/components/schemas/OfferingPricingPlan"
+            installment_12:
+              $ref: "#/components/schemas/OfferingPricingPlan"
+          required:
+            - full
+            - installment_4
+            - installment_12
+      required:
+        - id
+        - name
+        - totalBedSpacesAvailable
+        - trinityQuota
+        - publicQuota
+        - offeringType
+        - status
+        - isTrinityMember
+        - pricing
+
+    OfferingApplication:
+      type: object
+      properties:
+        id:
+          type: integer
+        offeringId:
+          type: integer
+        offeringName:
+          type: string
+          nullable: true
+        paymentPlan:
+          type: string
+          enum: [full, installment_4, installment_12]
+        bedsRequested:
+          type: integer
+        unitPriceSnapshot:
+          type: number
+        surchargeRate:
+          type: number
+        totalAmount:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, paid, rejected]
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - offeringId
+        - paymentPlan
+        - bedsRequested
+        - unitPriceSnapshot
+        - surchargeRate
+        - totalAmount
+        - status
+        - createdAt
+
+    OfferingApplicationAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+        offeringId:
+          type: integer
+        investorId:
+          type: integer
+        investorName:
+          type: string
+          nullable: true
+        investorEmail:
+          type: string
+          nullable: true
+        isTrinityMember:
+          type: boolean
+          nullable: true
+        paymentPlan:
+          type: string
+          enum: [full, installment_4, installment_12]
+        bedsRequested:
+          type: integer
+        unitPriceSnapshot:
+          type: number
+        surchargeRate:
+          type: number
+        totalAmount:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, paid, rejected]
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - offeringId
+        - investorId
+        - paymentPlan
+        - bedsRequested
+        - unitPriceSnapshot
+        - surchargeRate
+        - totalAmount
+        - status
+        - createdAt
+        - updatedAt
+
+    ApplyForOfferingBody:
+      type: object
+      properties:
+        paymentPlan:
+          type: string
+          enum: [full, installment_4, installment_12]
+        bedsRequested:
+          type: integer
+          minimum: 1
+          default: 1
+        notes:
+          type: string
+          nullable: true
+      required:
+        - paymentPlan
+
+    UpdateOfferingApplicationBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, approved, paid, rejected]
+        notes:
+          type: string
+          nullable: true
+      required:
+        - status

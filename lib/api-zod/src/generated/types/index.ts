@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./applyForOfferingBody";
+export * from "./applyForOfferingBodyPaymentPlan";
 export * from "./approveExpenseBody";
 export * from "./auditLog";
 export * from "./auditLogRow";
@@ -64,6 +66,9 @@ export * from "./importHistoryReportRow";
 export * from "./importResult";
 export * from "./investor";
 export * from "./investorOccupancyRow";
+export * from "./investorOffering";
+export * from "./investorOfferingOfferingType";
+export * from "./investorOfferingPricing";
 export * from "./investorOwnershipRow";
 export * from "./investorPortfolio";
 export * from "./investorRegistration";
@@ -92,9 +97,18 @@ export * from "./notice";
 export * from "./occupancyReportRow";
 export * from "./occupancySnapshot";
 export * from "./offering";
+export * from "./offeringApplication";
+export * from "./offeringApplicationAdmin";
+export * from "./offeringApplicationAdminPaymentPlan";
+export * from "./offeringApplicationAdminStatus";
+export * from "./offeringApplicationPaymentPlan";
+export * from "./offeringApplicationStatus";
 export * from "./offeringOfferingType";
+export * from "./offeringPricingPlan";
 export * from "./ownershipRecord";
 export * from "./paymentPlanSettings";
+export * from "./publicOffering";
+export * from "./publicOfferingOfferingType";
 export * from "./requestUploadUrlBody";
 export * from "./requestUploadUrlResponse";
 export * from "./requestUploadUrlResponseMetadata";
@@ -121,6 +135,8 @@ export * from "./updateFloorBody";
 export * from "./updateInvestorBody";
 export * from "./updateNoticeBody";
 export * from "./updateOccupancySnapshotBody";
+export * from "./updateOfferingApplicationBody";
+export * from "./updateOfferingApplicationBodyStatus";
 export * from "./updateOfferingBody";
 export * from "./updateOfferingBodyOfferingType";
 export * from "./updateOwnershipRecordBody";

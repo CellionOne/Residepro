@@ -53,12 +53,13 @@ lib/
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
 
-## Database Schema (15 tables)
+## Database Schema (16 tables)
 
 - `residences`, `floors`, `rooms`, `bed_spaces` — physical inventory
 - `investors`, `ownership_records` — investment ledger
 - `investor_registrations` — KYC application tracking (status: pending/verified/rejected); indexed on replit_user_id
 - `offerings` — bed space sale offerings
+- `offering_applications` — EOI (Expression of Interest) applications (status: pending/approved/paid/rejected); indexed on offering_id, investor_id
 - `occupancy_snapshots`, `occupancy_import_batches` — occupancy tracking
 - `revenue_records`, `expense_records` — financial engine
 - `financial_periods` — period management
@@ -67,9 +68,15 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 ## Investor Marketplace & KYC API
 
+- `GET /api/public/offerings` — public offering teasers (no auth, for landing page)
 - `POST /api/uploads/kyc-id` — multipart upload for KYC identity documents; returns `{ url: "/objects/..." }`
 - `POST /api/investor/register` — submit KYC registration (any authenticated user)
 - `GET /api/investor/me/registration` — check KYC application status (any authenticated user)
+- `GET /api/investor/offerings` — full offering list with per-plan pricing (investor role + KYC)
+- `GET /api/investor/offerings/my-applications` — investor's own EOI list
+- `POST /api/investor/offerings/:id/apply` — submit EOI; body: {paymentPlan, bedsRequested, notes?}
+- `GET /api/offerings/:id/applications` — list EOIs for an offering (admin roles)
+- `PUT /api/offerings/applications/:id` — update EOI status (admin roles)
 - `GET /api/marketplace/offerings` — list open offerings (investor role + verified KYC only, includes residence details)
 - `GET /api/marketplace/offerings/:id` — single open offering detail (404 for closed/non-existent)
 - `GET /api/kyc/applications` — admin KYC review queue (admin roles)
@@ -112,12 +119,14 @@ Admin pages use `AdminLayout` (sidebar + main content):
 - `/audit` — audit log viewer (super_admin + auditor)
 - `/settings` — account info + platform version (all roles)
 - `/kyc-applications` — KYC review queue + approve/reject workflow (admin)
+- `/offering-applications` — EOI applications viewer; select offering from dropdown to review/approve/reject applications (admin)
 
 Investor pages use `InvestorLayout`:
 - `/investor/dashboard` — investor portal with portfolio + statements (investor role)
 - `/investor/portfolio` — ownership records detail (investor role)
 - `/investor/statements` — income statements (investor role)
 - `/investor/register` — multi-step KYC registration with GCS file upload (investor role)
+- `/investor/offerings` — investment marketplace with full pricing, payment plan simulator, EOI modal, and own applications list (investor role)
 - `/investor/marketplace` — open investment offerings marketplace with search (investor role)
 - `/investor/marketplace/:id` — offering detail with interactive financial return simulator (investor role)
 
