@@ -1,0 +1,914 @@
+You are a senior full-stack product engineer, systems architect, UI/UX designer, and fintech-grade application builder.
+
+Your task is to build a production-ready web application for a university-linked accommodation investment and residence performance platform.
+
+This application is NOT a student accommodation allocation system.
+
+The university already handles student bedroom/bed-space allocation elsewhere.
+
+This platform must instead function as the FINANCIAL, ASSET, and OPERATIONAL INTELLIGENCE LAYER that sits on top of the existing accommodation process.
+
+The system will help the university and management company:
+
+1. Configure and manage residences/hostels
+2. Track rooms and bed spaces as structured inventory
+3. Track investor ownership of bed spaces
+4. Track occupancy and vacancy data
+5. Track revenue, expenses, fees, and net performance
+6. Generate investor-level and property-level reporting
+7. Provide dashboards for management and investors
+8. Support future expansion into more properties and more features
+
+--------------------------------------------------
+CORE BUSINESS MODEL
+--------------------------------------------------
+
+The most important business rule is:
+
+- A ROOM is a container
+- A BED SPACE is the atomic unit
+- A room contains multiple bed spaces
+- In the current model, 1 room = 6 bed spaces
+- If an investor purchases 6 bed spaces, that is commercially equivalent to 1 room
+
+The system must therefore support TWO views at the same time:
+
+1. Internal Inventory View
+   Residence -> Floor -> Room -> BedSpace
+
+2. Commercial / Investor View
+   6 bed spaces = 1 room-equivalent
+
+This means:
+- Inventory must still be tracked at bed-space level
+- Reporting must support both bed-space and room-equivalent views
+- Investors may own bed spaces in multiples
+- The system should calculate room-equivalent ownership automatically
+
+Example:
+- Investor owns 12 bed spaces
+- Beds per room = 6
+- Investor room-equivalent = 2.0
+
+The application must support configurable beds-per-room logic per residence, but default to 6.
+
+--------------------------------------------------
+IMPORTANT PRODUCT POSITIONING
+--------------------------------------------------
+
+This system is NOT replacing the university’s student allocation process.
+
+It is a:
+- Bed-space investment platform
+- Residence asset registry
+- Occupancy and vacancy visibility system
+- Revenue and expense management platform
+- Investor reporting and portfolio system
+- Multi-property hostel performance dashboard
+
+Think of it as:
+“The financial and operational intelligence platform for university-owned or affiliated hostel assets.”
+
+--------------------------------------------------
+PRIMARY USER ROLES
+--------------------------------------------------
+
+The application must support these roles:
+
+1. Super Admin
+2. University Admin
+3. Property / Residence Manager
+4. Finance Officer
+5. Investor
+6. Auditor / Read-only Reviewer
+
+There is NO student-facing portal in this version.
+
+--------------------------------------------------
+KEY SYSTEM OBJECTIVES
+--------------------------------------------------
+
+The application must allow administrators to:
+
+- Create and manage multiple residences/hostels
+- Configure key details about each residence
+- Record total number of rooms
+- Record number of bed spaces per room
+- Automatically derive total bed spaces
+- Create actual room records and bed-space records
+- Track occupancy and vacancy
+- Track investor ownership
+- Record revenue and expenses
+- Produce net performance views
+- Show investor ownership and investor returns
+- Generate downloadable reports
+- Provide auditability and role-based control
+
+--------------------------------------------------
+CORE RESIDENCE CONFIGURATION REQUIREMENTS
+--------------------------------------------------
+
+Admin must be able to configure for each residence/hostel:
+
+- Residence name
+- Residence code / short code
+- Description
+- Campus / location
+- Address
+- Building/block name (optional)
+- Number of floors
+- Total number of rooms
+- Beds per room (default 6, configurable)
+- Total bed spaces (auto-calculated where possible)
+- Room numbering pattern
+- Gender designation if relevant
+- Residence type/category
+- Active / inactive status
+- Saleable inventory count
+- Reserved inventory count
+- Operational notes
+- Amenities
+- Images / documents
+- Management company details
+- Opening date / active session
+- Occupancy reporting mode
+- Whether room-equivalent reporting is enabled
+
+Admin must be able to either:
+1. Auto-generate rooms and bed spaces from configuration
+or
+2. Create rooms and bed spaces manually
+
+--------------------------------------------------
+ROOM AND BED-SPACE MODEL
+--------------------------------------------------
+
+Each residence can have:
+- one or more floors
+- one or more rooms per floor
+- multiple bed spaces per room
+
+Each room must support:
+- room number / room name
+- floor
+- room type
+- bed count
+- active/inactive status
+- maintenance status
+- occupancy count
+- notes
+
+Each bed space must support:
+- unique internal ID
+- display label (e.g. Room A101 - Bed 1)
+- linked room
+- status
+- occupancy status
+- saleable / non-saleable flag
+- reserved flag
+- under-maintenance flag
+- notes
+
+Bed-space statuses must include:
+- Available
+- Occupied
+- Vacant
+- Reserved
+- Blocked
+- Under Maintenance
+- Inactive
+
+IMPORTANT:
+Because this version does not manage student allocation directly, occupancy data may be:
+- entered manually by admin
+- uploaded via CSV
+- synced later by API in a future phase
+
+--------------------------------------------------
+INVESTMENT / OWNERSHIP MODEL
+--------------------------------------------------
+
+The system must support bed-space ownership tracking.
+
+Each investor can own:
+- one or more bed spaces
+- ownership should also be shown as room-equivalent units
+
+Example:
+bed_spaces_owned / beds_per_room = room_equivalent_owned
+
+The system must support:
+- investor onboarding
+- investor profile management
+- investor account creation
+- ownership ledger
+- tracking of units purchased
+- purchase date
+- acquisition phase (Exco or Public)
+- residence or property linked to ownership
+- total bed spaces owned
+- room-equivalent owned
+- historical changes
+- portfolio dashboard
+
+The system does NOT need a live online public investment checkout in MVP unless explicitly required, but it should support:
+- manual recording of subscriptions/purchases by admin
+- future-ready structure for offerings and subscriptions
+
+--------------------------------------------------
+OFFERINGS / SUBSCRIPTIONS
+--------------------------------------------------
+
+Build an offering module that allows admin to define:
+
+- offering name
+- residence
+- total bed spaces available for sale
+- reserved quota for Exco
+- public quota
+- beds-per-room reference
+- unit price placeholder field
+- status (draft, active, closed)
+- opening date
+- closing date
+- notes
+
+Build a subscription / ownership entry workflow where admin can assign purchased units to investors.
+
+Each ownership/subscription record should contain:
+- investor
+- residence
+- offering
+- number of bed spaces purchased
+- room-equivalent purchased
+- date of purchase
+- source category (Exco / Public / Internal / Manual)
+- amount field placeholder
+- status
+- remarks
+
+--------------------------------------------------
+OCCUPANCY & DATA INGESTION LAYER
+--------------------------------------------------
+
+Because student allocation exists elsewhere, this platform must have a strong occupancy ingestion module.
+
+MVP must support:
+1. Manual occupancy update
+2. CSV upload for occupancy
+3. CSV upload for revenue/payment data
+
+Occupancy data should support:
+- residence
+- room
+- bed space
+- occupancy status
+- occupied count by room
+- vacant count by room
+- occupied bed spaces
+- vacant bed spaces
+- date / reporting period
+- notes
+
+Create a clean ingestion interface with:
+- file upload
+- CSV template download
+- preview before import
+- import validation
+- duplicate detection
+- error summary
+- import history log
+
+Example CSV use cases:
+- occupancy update file
+- rent collection file
+- expense upload file
+
+The system should also support manual override/update by authorized admin users.
+
+--------------------------------------------------
+REVENUE & FINANCIAL ENGINE
+--------------------------------------------------
+
+This is one of the most important parts of the application.
+
+The platform must support:
+
+- revenue entry/import by residence and reporting period
+- rent collections
+- other accommodation-related income
+- management charges
+- service charges
+- expense capture
+- deduction logic
+- net distributable revenue view
+- investor performance reporting
+
+Build a finance engine that tracks:
+
+Revenue Types:
+- Rent income
+- Fees
+- Other income
+- Manual adjustment
+
+Expense Types:
+- Maintenance
+- Utilities
+- Staffing
+- Security
+- Cleaning
+- Repairs
+- Administration
+- Management fee
+- Other operational expenses
+
+Each financial record should support:
+- residence
+- category
+- amount
+- date
+- reporting period
+- source
+- notes
+- attachment (optional)
+- approval status
+- entered by
+- approved by
+- created at / updated at
+
+Build a simple financial period structure:
+- monthly by default
+- future-ready for termly/session reporting
+
+For each reporting period, calculate:
+- total bed spaces
+- occupied bed spaces
+- occupancy rate
+- gross revenue
+- total approved expenses
+- management fees
+- net revenue
+- revenue per bed space
+- revenue per room-equivalent
+
+--------------------------------------------------
+INVESTOR REPORTING LOGIC
+--------------------------------------------------
+
+The investor dashboard and reporting engine must show:
+
+- total bed spaces owned
+- room-equivalent owned
+- properties invested in
+- occupancy rate of linked property or pool
+- gross revenue attributable to the residence/pool
+- net revenue attributable to the residence/pool
+- investor share %
+- investor revenue estimate / statement amount
+- historical period performance
+- downloadable statement summary
+
+IMPORTANT:
+Use a pooled performance model in MVP.
+
+This means:
+- investor economic performance is tied to the residence/pool they invested in
+- not necessarily to named physical bed IDs for payout logic
+- but ownership quantity is still tracked precisely
+
+Investor statement fields should include:
+- investor name
+- reporting period
+- residence
+- bed spaces owned
+- room-equivalent owned
+- ownership share %
+- occupancy rate
+- gross property revenue
+- approved deductions
+- net distributable revenue
+- investor share amount
+- notes / disclaimers
+- statement status
+
+--------------------------------------------------
+ADMIN DASHBOARDS
+--------------------------------------------------
+
+Build an elegant, professional admin dashboard with cards, trend sections, recent activity, and quick actions.
+
+Admin dashboard should show:
+- total residences
+- total rooms
+- total bed spaces
+- total occupied bed spaces
+- total vacant bed spaces
+- occupancy rate
+- total investors
+- total bed spaces sold
+- total room-equivalent sold
+- current period gross revenue
+- current period expenses
+- net revenue
+- pending approvals
+- recent imports
+- recent activity logs
+
+Also include charts/tables for:
+- occupancy by residence
+- revenue by residence
+- expenses by category
+- investor distribution by residence
+- sold vs unsold inventory
+- occupied vs vacant bed spaces
+- room-equivalent summary
+
+--------------------------------------------------
+INVESTOR DASHBOARD
+--------------------------------------------------
+
+Investor dashboard should show:
+- total bed spaces owned
+- total room-equivalent owned
+- residences invested in
+- latest statement summary
+- occupancy snapshot
+- gross/net performance snapshot
+- statement history
+- announcements/notices
+- profile details
+
+--------------------------------------------------
+PROPERTY MANAGER DASHBOARD
+--------------------------------------------------
+
+Property manager view should show:
+- residence occupancy
+- vacant bed spaces
+- blocked / maintenance bed spaces
+- total rooms
+- occupied rooms
+- current financial summary
+- recent updates/imports
+- issue / maintenance logs
+- quick inventory update actions
+
+--------------------------------------------------
+FINANCE DASHBOARD
+--------------------------------------------------
+
+Finance dashboard should show:
+- revenue by period
+- expenses by period
+- pending approvals
+- unreconciled records
+- net revenue
+- investor statement readiness
+- export tools
+- category breakdown
+
+--------------------------------------------------
+AUDIT & GOVERNANCE
+--------------------------------------------------
+
+Build a proper audit trail.
+
+Log critical events such as:
+- residence creation/update
+- room creation/update
+- bed-space status changes
+- investor ownership changes
+- CSV imports
+- revenue entry/update
+- expense entry/update
+- approval actions
+- statement generation
+- user/role changes
+
+Each audit log should capture:
+- action type
+- user
+- timestamp
+- affected record
+- before/after summary where possible
+- notes
+
+--------------------------------------------------
+ROLE-BASED ACCESS CONTROL
+--------------------------------------------------
+
+Implement a robust RBAC model.
+
+Suggested role capabilities:
+
+Super Admin:
+- full system access
+
+University Admin:
+- manage residences, investors, reporting, oversight
+
+Property Manager:
+- manage residence inventory, occupancy updates, operational notes
+
+Finance Officer:
+- manage revenue, expenses, statements, approvals
+
+Investor:
+- view own portfolio, statements, notices
+
+Auditor:
+- read-only access to reports, audit logs, records
+
+Build middleware / backend guards and UI-level permissions.
+
+--------------------------------------------------
+DOCUMENTS / FILES
+--------------------------------------------------
+
+Allow document upload for:
+- residence images
+- agreements
+- expense attachments
+- investor documents
+- statement exports
+- import templates / logs
+
+--------------------------------------------------
+REPORTING MODULE
+--------------------------------------------------
+
+Build exportable reports for:
+
+1. Residence Summary Report
+2. Bed-Space Inventory Report
+3. Occupancy Report
+4. Vacancy Report
+5. Investor Ownership Report
+6. Room-Equivalent Ownership Report
+7. Revenue Report
+8. Expense Report
+9. Net Performance Report
+10. Investor Statement Report
+11. Import History Report
+12. Audit Activity Report
+
+Each report should support filtering by:
+- residence
+- period
+- investor
+- status
+- date range
+
+--------------------------------------------------
+MVP SCOPE
+--------------------------------------------------
+
+Build the MVP with these modules:
+
+1. Authentication & role-based access
+2. Admin dashboard
+3. Residence management
+4. Floor / room / bed-space registry
+5. Room-equivalent calculation logic
+6. Investor management
+7. Offering management
+8. Ownership ledger / subscriptions
+9. Occupancy manual update
+10. Occupancy CSV upload
+11. Revenue entry/import
+12. Expense entry/import
+13. Financial period summary
+14. Investor dashboard
+15. Statement generation
+16. Reporting exports
+17. Audit logs
+18. Notices / announcements (basic)
+
+DO NOT build:
+- student application portal
+- student room/bed allocation workflow
+- roommate logic
+- waitlist logic
+- student-facing accommodation marketplace
+
+--------------------------------------------------
+SUGGESTED DATA MODELS
+--------------------------------------------------
+
+Create production-ready database models/tables for at least:
+
+User
+Role
+Permission
+Residence
+Building (optional but supported)
+Floor
+Room
+BedSpace
+ResidenceAmenity
+ResidenceDocument
+InvestorProfile
+InvestmentOffer
+OwnershipRecord / Subscription
+OccupancySnapshot
+OccupancyImportBatch
+RevenueRecord
+ExpenseRecord
+FinancialPeriod
+InvestorStatement
+Notice
+AuditLog
+SystemSetting
+
+Important field examples:
+
+Residence:
+- id
+- name
+- code
+- campus
+- address
+- description
+- number_of_floors
+- total_rooms
+- beds_per_room
+- total_bed_spaces
+- reserved_bed_spaces
+- saleable_bed_spaces
+- active_status
+- enable_room_equivalent_view
+- created_at
+- updated_at
+
+Room:
+- id
+- residence_id
+- floor_id
+- room_number
+- room_name
+- room_type
+- bed_count
+- status
+- notes
+
+BedSpace:
+- id
+- residence_id
+- room_id
+- internal_code
+- display_label
+- status
+- is_saleable
+- is_reserved
+- is_under_maintenance
+- notes
+
+InvestorProfile:
+- id
+- user_id
+- investor_type
+- organisation_name
+- phone
+- address
+- notes
+
+OwnershipRecord:
+- id
+- investor_id
+- residence_id
+- offer_id
+- bed_spaces_owned
+- room_equivalent_owned
+- purchase_date
+- source_type
+- amount
+- status
+- notes
+
+OccupancySnapshot:
+- id
+- residence_id
+- room_id
+- bed_space_id (nullable if room-level import only)
+- reporting_period
+- occupied_flag
+- occupied_count
+- vacant_count
+- source_type
+- import_batch_id
+- notes
+
+RevenueRecord:
+- id
+- residence_id
+- period_id
+- category
+- amount
+- source_type
+- description
+- status
+- attachment_url
+
+ExpenseRecord:
+- id
+- residence_id
+- period_id
+- category
+- amount
+- approval_status
+- description
+- attachment_url
+
+InvestorStatement:
+- id
+- investor_id
+- residence_id
+- period_id
+- bed_spaces_owned
+- room_equivalent_owned
+- ownership_share_percent
+- gross_revenue
+- total_deductions
+- net_distributable
+- investor_amount
+- status
+- generated_at
+
+AuditLog:
+- id
+- user_id
+- entity_type
+- entity_id
+- action
+- summary
+- created_at
+
+--------------------------------------------------
+CALCULATION RULES
+--------------------------------------------------
+
+Implement these core calculations:
+
+1. Total Bed Spaces
+sum of all bed spaces in a residence
+or total_rooms * beds_per_room where auto-generated
+
+2. Room Equivalent
+bed_spaces / beds_per_room
+
+3. Occupancy Rate
+occupied_bed_spaces / total_bed_spaces
+
+4. Vacancy Rate
+vacant_bed_spaces / total_bed_spaces
+
+5. Room-Equivalent Sold
+bed_spaces_sold / beds_per_room
+
+6. Revenue per Bed Space
+gross_revenue / total_bed_spaces
+
+7. Revenue per Room Equivalent
+gross_revenue / (total_bed_spaces / beds_per_room)
+
+8. Ownership Share %
+investor_bed_spaces_owned / total_saleable_bed_spaces_in_pool
+or configurable based on selected ownership denominator
+
+9. Investor Estimated Share
+net_distributable_revenue * ownership_share_percent
+
+Make these calculations reusable in service/helper layers.
+
+--------------------------------------------------
+UI / UX REQUIREMENTS
+--------------------------------------------------
+
+Build a clean, institutional, boardroom-ready interface.
+
+Style goals:
+- modern admin SaaS look
+- professional
+- uncluttered
+- responsive
+- easy navigation
+- dashboard-first
+- strong tables and filters
+- elegant forms
+- clear metrics
+
+Suggested UI areas:
+- left sidebar navigation
+- top summary header
+- metric cards
+- data tables
+- filters
+- import wizards
+- report actions
+- modals/drawers for quick edits
+
+Main nav should include:
+- Dashboard
+- Residences
+- Rooms & Bed Spaces
+- Investors
+- Offerings
+- Ownership Ledger
+- Occupancy
+- Revenue
+- Expenses
+- Statements
+- Reports
+- Notices
+- Audit Logs
+- Settings
+
+--------------------------------------------------
+TECHNICAL STACK
+--------------------------------------------------
+
+Use a robust full-stack Replit-friendly architecture.
+
+Preferred stack:
+- Python Flask or Node/Express if more suitable, but choose one and be consistent
+- PostgreSQL database
+- SQLAlchemy / Prisma / ORM appropriate to chosen stack
+- Server-rendered templates or modern component UI, whichever is best for Replit speed and maintainability
+- Bootstrap/Tailwind acceptable, but make the UI polished and consistent
+- Authentication with secure password hashing
+- Role middleware
+- CSV import utilities
+- Export utilities for CSV/PDF-ready reports if feasible
+
+Optimize for:
+- maintainability
+- modularity
+- clean folder structure
+- clear models/services/routes separation
+- future integration readiness
+
+--------------------------------------------------
+DEVELOPMENT INSTRUCTIONS
+--------------------------------------------------
+
+Build this application in structured phases but deliver a working MVP.
+
+Requirements for the output:
+- create the full app structure
+- create models
+- create routes/controllers
+- create templates/pages
+- create seed/sample data
+- create helper services for calculations
+- create CSV import templates
+- create dashboards
+- create CRUD workflows
+- create report pages
+- create audit logs
+- ensure role-based access works
+- ensure room-equivalent logic appears throughout the app where relevant
+
+Use realistic sample demo data such as:
+- one or two residences
+- each with floors and rooms
+- each room with 6 bed spaces
+- several investors
+- ownership records
+- occupancy snapshots
+- revenue and expense data
+- generated investor statements
+
+--------------------------------------------------
+IMPORTANT IMPLEMENTATION RULES
+--------------------------------------------------
+
+1. Do NOT build student allocation workflows.
+2. Do NOT create a student self-service application portal.
+3. Bed spaces are still the atomic unit.
+4. Room-equivalent reporting must exist throughout the system.
+5. Admin must be able to configure key residence details including total rooms.
+6. Occupancy must be ingestible manually and by CSV.
+7. Financial reporting must be central, not secondary.
+8. Investor reporting must be clear and professional.
+9. The platform must feel like a serious institutional asset management tool.
+10. Build with future extensibility in mind.
+
+--------------------------------------------------
+FINAL DELIVERABLE EXPECTATION
+--------------------------------------------------
+
+Produce a polished, working MVP web application that demonstrates:
+
+- hostel/residence registry
+- room and bed-space inventory
+- 6 bed spaces = 1 room-equivalent logic
+- investor ownership management
+- occupancy visibility
+- revenue and expense management
+- investor statements
+- admin and investor dashboards
+- CSV import workflows
+- audit-ready operations
+
+This should be demo-ready for a university such as Trinity University and capable of being extended later into a broader accommodation asset platform.
