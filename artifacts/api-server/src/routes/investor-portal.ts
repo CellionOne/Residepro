@@ -22,9 +22,9 @@ const router = Router();
 
 async function resolveInvestorByReplitUserId(
   replitUserId: string
-): Promise<{ id: number; fullName: string } | null> {
+): Promise<{ id: number; fullName: string; isTrinityMember: boolean } | null> {
   const rows = await db
-    .select({ id: investorsTable.id, fullName: investorsTable.fullName })
+    .select({ id: investorsTable.id, fullName: investorsTable.fullName, isTrinityMember: investorsTable.isTrinityMember })
     .from(investorsTable)
     .where(eq(investorsTable.replitUserId, replitUserId))
     .limit(1);
@@ -67,6 +67,7 @@ router.get("/investor/me/portfolio", async (req, res): Promise<void> => {
     res.json({
       investorId: investor.id,
       investorName: investor.fullName,
+      isTrinityMember: investor.isTrinityMember,
       totalBedSpacesOwned: totalBeds,
       roomEquivalentOwned: totalRoomEquiv,
       residenceCount,
@@ -74,6 +75,7 @@ router.get("/investor/me/portfolio", async (req, res): Promise<void> => {
         ...o,
         amount: o.amount ? parseFloat(o.amount) : null,
       })),
+      latestStatements: [],
     });
   } catch (err) {
     req.log.error(err);
