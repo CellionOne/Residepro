@@ -17,7 +17,7 @@ import {
   type Residence,
   type FinancialPeriod,
 } from "@workspace/db/schema";
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 type PeriodEntry = { residence: Residence; p2023: FinancialPeriod; p2024: FinancialPeriod };
 
@@ -544,12 +544,12 @@ async function seed() {
     .returning();
 
   // ─── OWNERSHIP RECORDS ────────────────────────────────────────────────────────
-  // Kwame Mensah is investors[0] from the main seed block above.
-  // Look up by full name — email may differ between seed runs.
+  // Kwame Mensah is investors[0] from the main seed above. Fetch via typed query
+  // using fullName — email may differ if seed:demo-users ran and updated it.
   const [kwame] = await db
     .select()
     .from(investorsTable)
-    .where(sql`full_name = 'Kwame Mensah'`)
+    .where(eq(investorsTable.fullName, "Kwame Mensah"))
     .limit(1);
 
   // EXCO ownership records (sourceType: "exco", discounted price NGN 14,000/bed)
