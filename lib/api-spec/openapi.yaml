@@ -3,13 +3,45 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Hostel Investment Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: residences
+    description: Residence management
+  - name: floors
+    description: Floor management
+  - name: rooms
+    description: Room management
+  - name: bedSpaces
+    description: Bed space management
+  - name: investors
+    description: Investor management
+  - name: offerings
+    description: Investment offering management
+  - name: ownership
+    description: Ownership record management
+  - name: occupancy
+    description: Occupancy snapshot management
+  - name: revenue
+    description: Revenue record management
+  - name: expenses
+    description: Expense record management
+  - name: periods
+    description: Financial period management
+  - name: statements
+    description: Investor statement management
+  - name: notices
+    description: Notice/announcement management
+  - name: audit
+    description: Audit log
+  - name: dashboard
+    description: Dashboard summary data
+  - name: reports
+    description: Reporting endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +56,1497 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── DASHBOARD ───────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get overall dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/occupancy-by-residence:
+    get:
+      operationId: getOccupancyByResidence
+      tags: [dashboard]
+      summary: Occupancy breakdown by residence
+      responses:
+        "200":
+          description: Occupancy by residence
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResidenceOccupancyStat"
+
+  /dashboard/revenue-by-residence:
+    get:
+      operationId: getRevenueByResidence
+      tags: [dashboard]
+      summary: Revenue breakdown by residence for current period
+      responses:
+        "200":
+          description: Revenue by residence
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResidenceRevenueStat"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
+  # ─── RESIDENCES ──────────────────────────────────────────────────────────────
+  /residences:
+    get:
+      operationId: listResidences
+      tags: [residences]
+      summary: List all residences
+      responses:
+        "200":
+          description: List of residences
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Residence"
+    post:
+      operationId: createResidence
+      tags: [residences]
+      summary: Create a new residence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateResidenceBody"
+      responses:
+        "201":
+          description: Residence created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Residence"
+
+  /residences/{id}:
+    get:
+      operationId: getResidence
+      tags: [residences]
+      summary: Get a residence by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Residence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Residence"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateResidence
+      tags: [residences]
+      summary: Update a residence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateResidenceBody"
+      responses:
+        "200":
+          description: Updated residence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Residence"
+    delete:
+      operationId: deleteResidence
+      tags: [residences]
+      summary: Delete a residence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /residences/{id}/generate-inventory:
+    post:
+      operationId: generateResidenceInventory
+      tags: [residences]
+      summary: Auto-generate floors, rooms, and bed spaces for a residence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Inventory generation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateInventoryResult"
+
+  /residences/{id}/stats:
+    get:
+      operationId: getResidenceStats
+      tags: [residences]
+      summary: Get occupancy and financial stats for a residence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Residence stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResidenceStats"
+
+  # ─── FLOORS ──────────────────────────────────────────────────────────────────
+  /residences/{residenceId}/floors:
+    get:
+      operationId: listFloors
+      tags: [floors]
+      summary: List floors for a residence
+      parameters:
+        - name: residenceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of floors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Floor"
+    post:
+      operationId: createFloor
+      tags: [floors]
+      summary: Create a floor
+      parameters:
+        - name: residenceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFloorBody"
+      responses:
+        "201":
+          description: Floor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Floor"
+
+  /floors/{id}:
+    patch:
+      operationId: updateFloor
+      tags: [floors]
+      summary: Update a floor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFloorBody"
+      responses:
+        "200":
+          description: Updated floor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Floor"
+    delete:
+      operationId: deleteFloor
+      tags: [floors]
+      summary: Delete a floor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ROOMS ───────────────────────────────────────────────────────────────────
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all rooms (optionally filter by residenceId)
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: floorId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomBody"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+
+  /rooms/{id}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get a room by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+    patch:
+      operationId: updateRoom
+      tags: [rooms]
+      summary: Update a room
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoomBody"
+      responses:
+        "200":
+          description: Updated room
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+    delete:
+      operationId: deleteRoom
+      tags: [rooms]
+      summary: Delete a room
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── BED SPACES ──────────────────────────────────────────────────────────────
+  /bed-spaces:
+    get:
+      operationId: listBedSpaces
+      tags: [bedSpaces]
+      summary: List bed spaces
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: roomId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of bed spaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BedSpace"
+    post:
+      operationId: createBedSpace
+      tags: [bedSpaces]
+      summary: Create a bed space
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBedSpaceBody"
+      responses:
+        "201":
+          description: Bed space created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BedSpace"
+
+  /bed-spaces/{id}:
+    get:
+      operationId: getBedSpace
+      tags: [bedSpaces]
+      summary: Get a bed space by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bed space
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BedSpace"
+    patch:
+      operationId: updateBedSpace
+      tags: [bedSpaces]
+      summary: Update a bed space
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBedSpaceBody"
+      responses:
+        "200":
+          description: Updated bed space
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BedSpace"
+
+  # ─── INVESTORS ───────────────────────────────────────────────────────────────
+  /investors:
+    get:
+      operationId: listInvestors
+      tags: [investors]
+      summary: List all investors
+      responses:
+        "200":
+          description: List of investors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Investor"
+    post:
+      operationId: createInvestor
+      tags: [investors]
+      summary: Create an investor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvestorBody"
+      responses:
+        "201":
+          description: Investor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Investor"
+
+  /investors/{id}:
+    get:
+      operationId: getInvestor
+      tags: [investors]
+      summary: Get an investor by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Investor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Investor"
+    patch:
+      operationId: updateInvestor
+      tags: [investors]
+      summary: Update an investor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInvestorBody"
+      responses:
+        "200":
+          description: Updated investor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Investor"
+
+  /investors/{id}/portfolio:
+    get:
+      operationId: getInvestorPortfolio
+      tags: [investors]
+      summary: Get investor portfolio summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Investor portfolio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvestorPortfolio"
+
+  # ─── OFFERINGS ───────────────────────────────────────────────────────────────
+  /offerings:
+    get:
+      operationId: listOfferings
+      tags: [offerings]
+      summary: List all offerings
+      responses:
+        "200":
+          description: List of offerings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offering"
+    post:
+      operationId: createOffering
+      tags: [offerings]
+      summary: Create an offering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOfferingBody"
+      responses:
+        "201":
+          description: Offering created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offering"
+
+  /offerings/{id}:
+    get:
+      operationId: getOffering
+      tags: [offerings]
+      summary: Get an offering by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Offering
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offering"
+    patch:
+      operationId: updateOffering
+      tags: [offerings]
+      summary: Update an offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOfferingBody"
+      responses:
+        "200":
+          description: Updated offering
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offering"
+
+  # ─── OWNERSHIP ───────────────────────────────────────────────────────────────
+  /ownership:
+    get:
+      operationId: listOwnershipRecords
+      tags: [ownership]
+      summary: List ownership records
+      parameters:
+        - name: investorId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of ownership records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OwnershipRecord"
+    post:
+      operationId: createOwnershipRecord
+      tags: [ownership]
+      summary: Record a bed space purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOwnershipRecordBody"
+      responses:
+        "201":
+          description: Ownership record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnershipRecord"
+
+  /ownership/{id}:
+    get:
+      operationId: getOwnershipRecord
+      tags: [ownership]
+      summary: Get an ownership record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ownership record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnershipRecord"
+    patch:
+      operationId: updateOwnershipRecord
+      tags: [ownership]
+      summary: Update an ownership record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOwnershipRecordBody"
+      responses:
+        "200":
+          description: Updated ownership record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnershipRecord"
+
+  # ─── OCCUPANCY ───────────────────────────────────────────────────────────────
+  /occupancy:
+    get:
+      operationId: listOccupancySnapshots
+      tags: [occupancy]
+      summary: List occupancy snapshots
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: period
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of occupancy snapshots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccupancySnapshot"
+    post:
+      operationId: createOccupancySnapshot
+      tags: [occupancy]
+      summary: Create an occupancy snapshot (manual)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOccupancySnapshotBody"
+      responses:
+        "201":
+          description: Snapshot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccupancySnapshot"
+
+  /occupancy/{id}:
+    patch:
+      operationId: updateOccupancySnapshot
+      tags: [occupancy]
+      summary: Update an occupancy snapshot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOccupancySnapshotBody"
+      responses:
+        "200":
+          description: Updated snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccupancySnapshot"
+
+  /occupancy/import:
+    post:
+      operationId: importOccupancyCsv
+      tags: [occupancy]
+      summary: Import occupancy data from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportBody"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /occupancy/import-batches:
+    get:
+      operationId: listOccupancyImportBatches
+      tags: [occupancy]
+      summary: List occupancy import batches
+      responses:
+        "200":
+          description: List of import batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportBatch"
+
+  # ─── REVENUE ─────────────────────────────────────────────────────────────────
+  /revenue:
+    get:
+      operationId: listRevenueRecords
+      tags: [revenue]
+      summary: List revenue records
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of revenue records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueRecord"
+    post:
+      operationId: createRevenueRecord
+      tags: [revenue]
+      summary: Create a revenue record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRevenueRecordBody"
+      responses:
+        "201":
+          description: Revenue record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueRecord"
+
+  /revenue/{id}:
+    patch:
+      operationId: updateRevenueRecord
+      tags: [revenue]
+      summary: Update a revenue record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRevenueRecordBody"
+      responses:
+        "200":
+          description: Updated revenue record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueRecord"
+    delete:
+      operationId: deleteRevenueRecord
+      tags: [revenue]
+      summary: Delete a revenue record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /revenue/import:
+    post:
+      operationId: importRevenueCsv
+      tags: [revenue]
+      summary: Import revenue data from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportBody"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ─── EXPENSES ────────────────────────────────────────────────────────────────
+  /expenses:
+    get:
+      operationId: listExpenseRecords
+      tags: [expenses]
+      summary: List expense records
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: approvalStatus
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of expense records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExpenseRecord"
+    post:
+      operationId: createExpenseRecord
+      tags: [expenses]
+      summary: Create an expense record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseRecordBody"
+      responses:
+        "201":
+          description: Expense record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseRecord"
+
+  /expenses/{id}:
+    patch:
+      operationId: updateExpenseRecord
+      tags: [expenses]
+      summary: Update an expense record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExpenseRecordBody"
+      responses:
+        "200":
+          description: Updated expense record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseRecord"
+    delete:
+      operationId: deleteExpenseRecord
+      tags: [expenses]
+      summary: Delete an expense record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /expenses/{id}/approve:
+    post:
+      operationId: approveExpenseRecord
+      tags: [expenses]
+      summary: Approve an expense record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveExpenseBody"
+      responses:
+        "200":
+          description: Approved expense record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseRecord"
+
+  /expenses/import:
+    post:
+      operationId: importExpensesCsv
+      tags: [expenses]
+      summary: Import expense data from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportBody"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ─── FINANCIAL PERIODS ───────────────────────────────────────────────────────
+  /periods:
+    get:
+      operationId: listFinancialPeriods
+      tags: [periods]
+      summary: List financial periods
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of financial periods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialPeriod"
+    post:
+      operationId: createFinancialPeriod
+      tags: [periods]
+      summary: Create a financial period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFinancialPeriodBody"
+      responses:
+        "201":
+          description: Financial period created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialPeriod"
+
+  /periods/{id}:
+    get:
+      operationId: getFinancialPeriod
+      tags: [periods]
+      summary: Get a financial period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Financial period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialPeriod"
+    patch:
+      operationId: updateFinancialPeriod
+      tags: [periods]
+      summary: Update a financial period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFinancialPeriodBody"
+      responses:
+        "200":
+          description: Updated financial period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialPeriod"
+
+  /periods/{id}/summary:
+    get:
+      operationId: getFinancialPeriodSummary
+      tags: [periods]
+      summary: Get computed financial summary for a period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Financial period summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialPeriodSummary"
+
+  # ─── INVESTOR STATEMENTS ─────────────────────────────────────────────────────
+  /statements:
+    get:
+      operationId: listStatements
+      tags: [statements]
+      summary: List investor statements
+      parameters:
+        - name: investorId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of statements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorStatement"
+    post:
+      operationId: generateStatement
+      tags: [statements]
+      summary: Generate investor statements for a period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateStatementBody"
+      responses:
+        "201":
+          description: Statements generated
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorStatement"
+
+  /statements/{id}:
+    get:
+      operationId: getStatement
+      tags: [statements]
+      summary: Get an investor statement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Investor statement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvestorStatement"
+    patch:
+      operationId: updateStatement
+      tags: [statements]
+      summary: Update statement status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatementBody"
+      responses:
+        "200":
+          description: Updated statement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvestorStatement"
+
+  # ─── NOTICES ─────────────────────────────────────────────────────────────────
+  /notices:
+    get:
+      operationId: listNotices
+      tags: [notices]
+      summary: List notices
+      responses:
+        "200":
+          description: List of notices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notice"
+    post:
+      operationId: createNotice
+      tags: [notices]
+      summary: Create a notice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNoticeBody"
+      responses:
+        "201":
+          description: Notice created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notice"
+
+  /notices/{id}:
+    patch:
+      operationId: updateNotice
+      tags: [notices]
+      summary: Update a notice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNoticeBody"
+      responses:
+        "200":
+          description: Updated notice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notice"
+    delete:
+      operationId: deleteNotice
+      tags: [notices]
+      summary: Delete a notice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── AUDIT LOGS ──────────────────────────────────────────────────────────────
+  /audit:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List audit logs
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: userId
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of audit logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
+  # ─── REPORTS ─────────────────────────────────────────────────────────────────
+  /reports/residence-summary:
+    get:
+      operationId: getResidenceSummaryReport
+      tags: [reports]
+      summary: Residence summary report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResidenceSummaryRow"
+
+  /reports/bed-space-inventory:
+    get:
+      operationId: getBedSpaceInventoryReport
+      tags: [reports]
+      summary: Bed space inventory report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BedSpaceInventoryRow"
+
+  /reports/occupancy:
+    get:
+      operationId: getOccupancyReport
+      tags: [reports]
+      summary: Occupancy report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: period
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccupancyReportRow"
+
+  /reports/investor-ownership:
+    get:
+      operationId: getInvestorOwnershipReport
+      tags: [reports]
+      summary: Investor ownership report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorOwnershipRow"
+
+  /reports/revenue:
+    get:
+      operationId: getRevenueReport
+      tags: [reports]
+      summary: Revenue report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueReportRow"
+
+  /reports/expense:
+    get:
+      operationId: getExpenseReport
+      tags: [reports]
+      summary: Expense report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExpenseReportRow"
+
+  /reports/net-performance:
+    get:
+      operationId: getNetPerformanceReport
+      tags: [reports]
+      summary: Net performance report
+      parameters:
+        - name: residenceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: periodId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NetPerformanceRow"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +1557,1604 @@ components:
       required:
         - status
 
+    # ─── DASHBOARD SCHEMAS ────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      properties:
+        totalResidences:
+          type: integer
+        totalRooms:
+          type: integer
+        totalBedSpaces:
+          type: integer
+        occupiedBedSpaces:
+          type: integer
+        vacantBedSpaces:
+          type: integer
+        occupancyRate:
+          type: number
+        totalInvestors:
+          type: integer
+        totalBedSpacesSold:
+          type: integer
+        totalRoomEquivalentSold:
+          type: number
+        currentPeriodGrossRevenue:
+          type: number
+        currentPeriodExpenses:
+          type: number
+        currentPeriodNetRevenue:
+          type: number
+        pendingExpenseApprovals:
+          type: integer
+      required:
+        - totalResidences
+        - totalRooms
+        - totalBedSpaces
+        - occupiedBedSpaces
+        - vacantBedSpaces
+        - occupancyRate
+        - totalInvestors
+        - totalBedSpacesSold
+        - totalRoomEquivalentSold
+        - currentPeriodGrossRevenue
+        - currentPeriodExpenses
+        - currentPeriodNetRevenue
+        - pendingExpenseApprovals
+
+    ResidenceOccupancyStat:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        residenceName:
+          type: string
+        totalBedSpaces:
+          type: integer
+        occupiedBedSpaces:
+          type: integer
+        vacantBedSpaces:
+          type: integer
+        occupancyRate:
+          type: number
+      required:
+        - residenceId
+        - residenceName
+        - totalBedSpaces
+        - occupiedBedSpaces
+        - vacantBedSpaces
+        - occupancyRate
+
+    ResidenceRevenueStat:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        residenceName:
+          type: string
+        grossRevenue:
+          type: number
+        totalExpenses:
+          type: number
+        netRevenue:
+          type: number
+      required:
+        - residenceId
+        - residenceName
+        - grossRevenue
+        - totalExpenses
+        - netRevenue
+
+    # ─── RESIDENCE SCHEMAS ────────────────────────────────────────────────────
+    Residence:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        description:
+          type: ["string", "null"]
+        campus:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        buildingName:
+          type: ["string", "null"]
+        numberOfFloors:
+          type: integer
+        totalRooms:
+          type: integer
+        bedsPerRoom:
+          type: integer
+        totalBedSpaces:
+          type: integer
+        saleableBedSpaces:
+          type: integer
+        reservedBedSpaces:
+          type: integer
+        genderDesignation:
+          type: ["string", "null"]
+        residenceType:
+          type: ["string", "null"]
+        status:
+          type: string
+        enableRoomEquivalentView:
+          type: boolean
+        managementCompany:
+          type: ["string", "null"]
+        openingDate:
+          type: ["string", "null"]
+        amenities:
+          type: ["string", "null"]
+        operationalNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - code
+        - numberOfFloors
+        - totalRooms
+        - bedsPerRoom
+        - totalBedSpaces
+        - saleableBedSpaces
+        - reservedBedSpaces
+        - status
+        - enableRoomEquivalentView
+        - createdAt
+        - updatedAt
+
+    CreateResidenceBody:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        description:
+          type: ["string", "null"]
+        campus:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        buildingName:
+          type: ["string", "null"]
+        numberOfFloors:
+          type: integer
+        totalRooms:
+          type: integer
+        bedsPerRoom:
+          type: integer
+        saleableBedSpaces:
+          type: ["integer", "null"]
+        reservedBedSpaces:
+          type: ["integer", "null"]
+        genderDesignation:
+          type: ["string", "null"]
+        residenceType:
+          type: ["string", "null"]
+        status:
+          type: string
+        enableRoomEquivalentView:
+          type: boolean
+        managementCompany:
+          type: ["string", "null"]
+        openingDate:
+          type: ["string", "null"]
+        amenities:
+          type: ["string", "null"]
+        operationalNotes:
+          type: ["string", "null"]
+      required:
+        - name
+        - code
+        - numberOfFloors
+        - totalRooms
+        - bedsPerRoom
+        - status
+
+    UpdateResidenceBody:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        code:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        campus:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        buildingName:
+          type: ["string", "null"]
+        numberOfFloors:
+          type: ["integer", "null"]
+        totalRooms:
+          type: ["integer", "null"]
+        bedsPerRoom:
+          type: ["integer", "null"]
+        saleableBedSpaces:
+          type: ["integer", "null"]
+        reservedBedSpaces:
+          type: ["integer", "null"]
+        genderDesignation:
+          type: ["string", "null"]
+        residenceType:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        enableRoomEquivalentView:
+          type: ["boolean", "null"]
+        managementCompany:
+          type: ["string", "null"]
+        openingDate:
+          type: ["string", "null"]
+        amenities:
+          type: ["string", "null"]
+        operationalNotes:
+          type: ["string", "null"]
+
+    GenerateInventoryResult:
+      type: object
+      properties:
+        floorsCreated:
+          type: integer
+        roomsCreated:
+          type: integer
+        bedSpacesCreated:
+          type: integer
+      required:
+        - floorsCreated
+        - roomsCreated
+        - bedSpacesCreated
+
+    ResidenceStats:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        totalBedSpaces:
+          type: integer
+        occupiedBedSpaces:
+          type: integer
+        vacantBedSpaces:
+          type: integer
+        occupancyRate:
+          type: number
+        totalBedSpacesSold:
+          type: integer
+        roomEquivalentSold:
+          type: number
+        totalInvestors:
+          type: integer
+      required:
+        - residenceId
+        - totalBedSpaces
+        - occupiedBedSpaces
+        - vacantBedSpaces
+        - occupancyRate
+        - totalBedSpacesSold
+        - roomEquivalentSold
+        - totalInvestors
+
+    # ─── FLOOR SCHEMAS ────────────────────────────────────────────────────────
+    Floor:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        floorNumber:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - floorNumber
+        - name
+        - createdAt
+
+    CreateFloorBody:
+      type: object
+      properties:
+        floorNumber:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - floorNumber
+        - name
+
+    UpdateFloorBody:
+      type: object
+      properties:
+        floorNumber:
+          type: ["integer", "null"]
+        name:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── ROOM SCHEMAS ─────────────────────────────────────────────────────────
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        floorId:
+          type: ["integer", "null"]
+        roomNumber:
+          type: string
+        roomName:
+          type: ["string", "null"]
+        roomType:
+          type: ["string", "null"]
+        bedCount:
+          type: integer
+        status:
+          type: string
+        maintenanceStatus:
+          type: ["string", "null"]
+        occupancyCount:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - roomNumber
+        - bedCount
+        - status
+        - occupancyCount
+        - createdAt
+        - updatedAt
+
+    CreateRoomBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        floorId:
+          type: ["integer", "null"]
+        roomNumber:
+          type: string
+        roomName:
+          type: ["string", "null"]
+        roomType:
+          type: ["string", "null"]
+        bedCount:
+          type: integer
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - roomNumber
+        - bedCount
+        - status
+
+    UpdateRoomBody:
+      type: object
+      properties:
+        roomNumber:
+          type: ["string", "null"]
+        roomName:
+          type: ["string", "null"]
+        roomType:
+          type: ["string", "null"]
+        bedCount:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+        maintenanceStatus:
+          type: ["string", "null"]
+        occupancyCount:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── BED SPACE SCHEMAS ────────────────────────────────────────────────────
+    BedSpace:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        roomId:
+          type: integer
+        internalCode:
+          type: string
+        displayLabel:
+          type: string
+        status:
+          type: string
+        isSaleable:
+          type: boolean
+        isReserved:
+          type: boolean
+        isUnderMaintenance:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - roomId
+        - internalCode
+        - displayLabel
+        - status
+        - isSaleable
+        - isReserved
+        - isUnderMaintenance
+        - createdAt
+        - updatedAt
+
+    CreateBedSpaceBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        roomId:
+          type: integer
+        internalCode:
+          type: string
+        displayLabel:
+          type: string
+        status:
+          type: string
+        isSaleable:
+          type: boolean
+        isReserved:
+          type: boolean
+        isUnderMaintenance:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - roomId
+        - internalCode
+        - displayLabel
+        - status
+
+    UpdateBedSpaceBody:
+      type: object
+      properties:
+        status:
+          type: ["string", "null"]
+        isSaleable:
+          type: ["boolean", "null"]
+        isReserved:
+          type: ["boolean", "null"]
+        isUnderMaintenance:
+          type: ["boolean", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── INVESTOR SCHEMAS ─────────────────────────────────────────────────────
+    Investor:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        investorType:
+          type: string
+        organisationName:
+          type: ["string", "null"]
+        clerkUserId:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fullName
+        - email
+        - investorType
+        - createdAt
+        - updatedAt
+
+    CreateInvestorBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        investorType:
+          type: string
+        organisationName:
+          type: ["string", "null"]
+        clerkUserId:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - fullName
+        - email
+        - investorType
+
+    UpdateInvestorBody:
+      type: object
+      properties:
+        fullName:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        investorType:
+          type: ["string", "null"]
+        organisationName:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    InvestorPortfolio:
+      type: object
+      properties:
+        investorId:
+          type: integer
+        investorName:
+          type: string
+        totalBedSpacesOwned:
+          type: integer
+        roomEquivalentOwned:
+          type: number
+        residenceCount:
+          type: integer
+        ownershipRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnershipRecord"
+        latestStatements:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvestorStatement"
+      required:
+        - investorId
+        - investorName
+        - totalBedSpacesOwned
+        - roomEquivalentOwned
+        - residenceCount
+        - ownershipRecords
+        - latestStatements
+
+    # ─── OFFERING SCHEMAS ─────────────────────────────────────────────────────
+    Offering:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        totalBedSpacesAvailable:
+          type: integer
+        excoQuota:
+          type: integer
+        publicQuota:
+          type: integer
+        bedsPerRoomRef:
+          type: integer
+        unitPricePlaceholder:
+          type: ["number", "null"]
+        status:
+          type: string
+        openingDate:
+          type: ["string", "null"]
+        closingDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - residenceId
+        - totalBedSpacesAvailable
+        - excoQuota
+        - publicQuota
+        - bedsPerRoomRef
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateOfferingBody:
+      type: object
+      properties:
+        name:
+          type: string
+        residenceId:
+          type: integer
+        totalBedSpacesAvailable:
+          type: integer
+        excoQuota:
+          type: integer
+        publicQuota:
+          type: integer
+        bedsPerRoomRef:
+          type: integer
+        unitPricePlaceholder:
+          type: ["number", "null"]
+        status:
+          type: string
+        openingDate:
+          type: ["string", "null"]
+        closingDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+        - residenceId
+        - totalBedSpacesAvailable
+        - excoQuota
+        - publicQuota
+        - bedsPerRoomRef
+        - status
+
+    UpdateOfferingBody:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        totalBedSpacesAvailable:
+          type: ["integer", "null"]
+        excoQuota:
+          type: ["integer", "null"]
+        publicQuota:
+          type: ["integer", "null"]
+        unitPricePlaceholder:
+          type: ["number", "null"]
+        status:
+          type: ["string", "null"]
+        openingDate:
+          type: ["string", "null"]
+        closingDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── OWNERSHIP SCHEMAS ────────────────────────────────────────────────────
+    OwnershipRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        investorId:
+          type: integer
+        investorName:
+          type: ["string", "null"]
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        offeringId:
+          type: ["integer", "null"]
+        bedSpacesOwned:
+          type: integer
+        roomEquivalentOwned:
+          type: number
+        purchaseDate:
+          type: string
+        sourceType:
+          type: string
+        amount:
+          type: ["number", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - investorId
+        - residenceId
+        - bedSpacesOwned
+        - roomEquivalentOwned
+        - purchaseDate
+        - sourceType
+        - status
+        - createdAt
+
+    CreateOwnershipRecordBody:
+      type: object
+      properties:
+        investorId:
+          type: integer
+        residenceId:
+          type: integer
+        offeringId:
+          type: ["integer", "null"]
+        bedSpacesOwned:
+          type: integer
+        purchaseDate:
+          type: string
+        sourceType:
+          type: string
+        amount:
+          type: ["number", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - investorId
+        - residenceId
+        - bedSpacesOwned
+        - purchaseDate
+        - sourceType
+        - status
+
+    UpdateOwnershipRecordBody:
+      type: object
+      properties:
+        bedSpacesOwned:
+          type: ["integer", "null"]
+        purchaseDate:
+          type: ["string", "null"]
+        sourceType:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        status:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── OCCUPANCY SCHEMAS ────────────────────────────────────────────────────
+    OccupancySnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        roomId:
+          type: ["integer", "null"]
+        bedSpaceId:
+          type: ["integer", "null"]
+        reportingPeriod:
+          type: string
+        occupiedFlag:
+          type: boolean
+        occupiedCount:
+          type: integer
+        vacantCount:
+          type: integer
+        sourceType:
+          type: string
+        importBatchId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - reportingPeriod
+        - occupiedFlag
+        - occupiedCount
+        - vacantCount
+        - sourceType
+        - createdAt
+
+    CreateOccupancySnapshotBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        roomId:
+          type: ["integer", "null"]
+        bedSpaceId:
+          type: ["integer", "null"]
+        reportingPeriod:
+          type: string
+        occupiedFlag:
+          type: boolean
+        occupiedCount:
+          type: integer
+        vacantCount:
+          type: integer
+        sourceType:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - reportingPeriod
+        - occupiedFlag
+        - occupiedCount
+        - vacantCount
+        - sourceType
+
+    UpdateOccupancySnapshotBody:
+      type: object
+      properties:
+        occupiedFlag:
+          type: ["boolean", "null"]
+        occupiedCount:
+          type: ["integer", "null"]
+        vacantCount:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    ImportBatch:
+      type: object
+      properties:
+        id:
+          type: integer
+        importType:
+          type: string
+        fileName:
+          type: ["string", "null"]
+        totalRows:
+          type: integer
+        successRows:
+          type: integer
+        errorRows:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - importType
+        - totalRows
+        - successRows
+        - errorRows
+        - status
+        - createdAt
+
+    CsvImportBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        periodId:
+          type: ["integer", "null"]
+        reportingPeriod:
+          type: ["string", "null"]
+        csvData:
+          type: string
+        fileName:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - csvData
+
+    ImportResult:
+      type: object
+      properties:
+        batchId:
+          type: integer
+        totalRows:
+          type: integer
+        successRows:
+          type: integer
+        errorRows:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+        - batchId
+        - totalRows
+        - successRows
+        - errorRows
+        - errors
+
+    # ─── REVENUE SCHEMAS ──────────────────────────────────────────────────────
+    RevenueRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        periodId:
+          type: ["integer", "null"]
+        category:
+          type: string
+        amount:
+          type: number
+        sourceType:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+        recordDate:
+          type: string
+        attachmentUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - category
+        - amount
+        - sourceType
+        - status
+        - recordDate
+        - createdAt
+        - updatedAt
+
+    CreateRevenueRecordBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        periodId:
+          type: ["integer", "null"]
+        category:
+          type: string
+        amount:
+          type: number
+        sourceType:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+        recordDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - category
+        - amount
+        - sourceType
+        - status
+        - recordDate
+
+    UpdateRevenueRecordBody:
+      type: object
+      properties:
+        category:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        description:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        recordDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── EXPENSE SCHEMAS ──────────────────────────────────────────────────────
+    ExpenseRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        periodId:
+          type: ["integer", "null"]
+        category:
+          type: string
+        amount:
+          type: number
+        approvalStatus:
+          type: string
+        description:
+          type: ["string", "null"]
+        recordDate:
+          type: string
+        attachmentUrl:
+          type: ["string", "null"]
+        approvedBy:
+          type: ["string", "null"]
+        approvedAt:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - category
+        - amount
+        - approvalStatus
+        - recordDate
+        - createdAt
+        - updatedAt
+
+    CreateExpenseRecordBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        periodId:
+          type: ["integer", "null"]
+        category:
+          type: string
+        amount:
+          type: number
+        description:
+          type: ["string", "null"]
+        recordDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - category
+        - amount
+        - recordDate
+
+    UpdateExpenseRecordBody:
+      type: object
+      properties:
+        category:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        description:
+          type: ["string", "null"]
+        recordDate:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    ApproveExpenseBody:
+      type: object
+      properties:
+        approvedBy:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - approvedBy
+
+    # ─── FINANCIAL PERIOD SCHEMAS ─────────────────────────────────────────────
+    FinancialPeriod:
+      type: object
+      properties:
+        id:
+          type: integer
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        periodLabel:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - residenceId
+        - periodLabel
+        - startDate
+        - endDate
+        - status
+        - createdAt
+
+    CreateFinancialPeriodBody:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        periodLabel:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - residenceId
+        - periodLabel
+        - startDate
+        - endDate
+        - status
+
+    UpdateFinancialPeriodBody:
+      type: object
+      properties:
+        periodLabel:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    FinancialPeriodSummary:
+      type: object
+      properties:
+        periodId:
+          type: integer
+        periodLabel:
+          type: string
+        residenceId:
+          type: integer
+        residenceName:
+          type: string
+        totalBedSpaces:
+          type: integer
+        occupiedBedSpaces:
+          type: integer
+        occupancyRate:
+          type: number
+        grossRevenue:
+          type: number
+        totalApprovedExpenses:
+          type: number
+        netRevenue:
+          type: number
+        revenuePerBedSpace:
+          type: number
+        revenuePerRoomEquivalent:
+          type: number
+      required:
+        - periodId
+        - periodLabel
+        - residenceId
+        - residenceName
+        - totalBedSpaces
+        - occupiedBedSpaces
+        - occupancyRate
+        - grossRevenue
+        - totalApprovedExpenses
+        - netRevenue
+        - revenuePerBedSpace
+        - revenuePerRoomEquivalent
+
+    # ─── INVESTOR STATEMENT SCHEMAS ───────────────────────────────────────────
+    InvestorStatement:
+      type: object
+      properties:
+        id:
+          type: integer
+        investorId:
+          type: integer
+        investorName:
+          type: ["string", "null"]
+        residenceId:
+          type: integer
+        residenceName:
+          type: ["string", "null"]
+        periodId:
+          type: integer
+        periodLabel:
+          type: ["string", "null"]
+        bedSpacesOwned:
+          type: integer
+        roomEquivalentOwned:
+          type: number
+        ownershipSharePercent:
+          type: number
+        occupancyRate:
+          type: number
+        grossRevenue:
+          type: number
+        totalDeductions:
+          type: number
+        netDistributable:
+          type: number
+        investorAmount:
+          type: number
+        status:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        notes:
+          type: ["string", "null"]
+      required:
+        - id
+        - investorId
+        - residenceId
+        - periodId
+        - bedSpacesOwned
+        - roomEquivalentOwned
+        - ownershipSharePercent
+        - occupancyRate
+        - grossRevenue
+        - totalDeductions
+        - netDistributable
+        - investorAmount
+        - status
+        - generatedAt
+
+    GenerateStatementBody:
+      type: object
+      properties:
+        periodId:
+          type: integer
+        residenceId:
+          type: integer
+        investorId:
+          type: ["integer", "null"]
+      required:
+        - periodId
+        - residenceId
+
+    UpdateStatementBody:
+      type: object
+      properties:
+        status:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    # ─── NOTICE SCHEMAS ───────────────────────────────────────────────────────
+    Notice:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        targetRole:
+          type: ["string", "null"]
+        status:
+          type: string
+        publishedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - content
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateNoticeBody:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        targetRole:
+          type: ["string", "null"]
+        status:
+          type: string
+        publishedAt:
+          type: ["string", "null"]
+      required:
+        - title
+        - content
+        - status
+
+    UpdateNoticeBody:
+      type: object
+      properties:
+        title:
+          type: ["string", "null"]
+        content:
+          type: ["string", "null"]
+        targetRole:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        publishedAt:
+          type: ["string", "null"]
+
+    # ─── AUDIT LOG SCHEMA ─────────────────────────────────────────────────────
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["string", "null"]
+        entityType:
+          type: string
+        entityId:
+          type: ["string", "null"]
+        action:
+          type: string
+        summary:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - entityType
+        - action
+        - createdAt
+
+    # ─── REPORT SCHEMAS ───────────────────────────────────────────────────────
+    ResidenceSummaryRow:
+      type: object
+      properties:
+        residenceId:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        totalRooms:
+          type: integer
+        totalBedSpaces:
+          type: integer
+        bedsPerRoom:
+          type: integer
+        saleableBedSpaces:
+          type: integer
+        status:
+          type: string
+      required:
+        - residenceId
+        - name
+        - code
+        - totalRooms
+        - totalBedSpaces
+        - bedsPerRoom
+        - saleableBedSpaces
+        - status
+
+    BedSpaceInventoryRow:
+      type: object
+      properties:
+        bedSpaceId:
+          type: integer
+        residenceName:
+          type: string
+        roomNumber:
+          type: string
+        displayLabel:
+          type: string
+        status:
+          type: string
+        isSaleable:
+          type: boolean
+        isReserved:
+          type: boolean
+        isUnderMaintenance:
+          type: boolean
+      required:
+        - bedSpaceId
+        - residenceName
+        - roomNumber
+        - displayLabel
+        - status
+        - isSaleable
+        - isReserved
+        - isUnderMaintenance
+
+    OccupancyReportRow:
+      type: object
+      properties:
+        residenceName:
+          type: string
+        reportingPeriod:
+          type: string
+        totalBedSpaces:
+          type: integer
+        occupiedCount:
+          type: integer
+        vacantCount:
+          type: integer
+        occupancyRate:
+          type: number
+      required:
+        - residenceName
+        - reportingPeriod
+        - totalBedSpaces
+        - occupiedCount
+        - vacantCount
+        - occupancyRate
+
+    InvestorOwnershipRow:
+      type: object
+      properties:
+        investorId:
+          type: integer
+        investorName:
+          type: string
+        residenceName:
+          type: string
+        bedSpacesOwned:
+          type: integer
+        roomEquivalentOwned:
+          type: number
+        purchaseDate:
+          type: string
+        sourceType:
+          type: string
+        status:
+          type: string
+      required:
+        - investorId
+        - investorName
+        - residenceName
+        - bedSpacesOwned
+        - roomEquivalentOwned
+        - purchaseDate
+        - sourceType
+        - status
+
+    RevenueReportRow:
+      type: object
+      properties:
+        residenceName:
+          type: string
+        periodLabel:
+          type: string
+        category:
+          type: string
+        amount:
+          type: number
+        sourceType:
+          type: string
+        status:
+          type: string
+        recordDate:
+          type: string
+      required:
+        - residenceName
+        - periodLabel
+        - category
+        - amount
+        - sourceType
+        - status
+        - recordDate
+
+    ExpenseReportRow:
+      type: object
+      properties:
+        residenceName:
+          type: string
+        periodLabel:
+          type: string
+        category:
+          type: string
+        amount:
+          type: number
+        approvalStatus:
+          type: string
+        recordDate:
+          type: string
+      required:
+        - residenceName
+        - periodLabel
+        - category
+        - amount
+        - approvalStatus
+        - recordDate
+
+    NetPerformanceRow:
+      type: object
+      properties:
+        residenceName:
+          type: string
+        periodLabel:
+          type: string
+        grossRevenue:
+          type: number
+        totalExpenses:
+          type: number
+        netRevenue:
+          type: number
+        occupancyRate:
+          type: number
+        revenuePerBedSpace:
+          type: number
+      required:
+        - residenceName
+        - periodLabel
+        - grossRevenue
+        - totalExpenses
+        - netRevenue
+        - occupancyRate
+        - revenuePerBedSpace

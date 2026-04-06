@@ -1,0 +1,130 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import {
+  investorsTable,
+  ownershipRecordsTable,
+  investorStatementsTable,
+  residencesTable,
+} from "@workspace/db/schema";
+import { eq, sql } from "drizzle-orm";
+
+const router = Router();
+
+router.get("/investors", async (req, res): Promise<void> => {
+  try {
+    const rows = await db.select().from(investorsTable);
+    res.json(rows);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/investors", async (req, res): Promise<void> => {
+  try {
+    const inserted = await db
+      .insert(investorsTable)
+      .values(req.body)
+      .returning();
+    res.status(201).json(inserted[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/investors/:id", async (req, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    const rows = await db
+      .select()
+      .from(investorsTable)
+      .where(eq(investorsTable.id, id));
+    if (!rows.length) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json(rows[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/investors/:id", async (req, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    const updated = await db
+      .update(investorsTable)
+      .set({ ...req.body, updatedAt: new Date() })
+      .where(eq(investorsTable.id, id))
+      .returning();
+    if (!updated.length) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json(updated[0]);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    const investor = await db
+      .select()
+      .from(investorsTable)
+      .where(eq(investorsTable.id, id));
+    if (!investor.length) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
+    const ownership = await db
+      .select({
+        id: ownershipRecordsTable.id,
+        investorId: ownershipRecordsTable.investorId,
+        residenceId: ownershipRecordsTable.residenceId,
+        offeringId: ownershipRecordsTable.offeringId,
+        bedSpacesOwned: ownershipRecordsTable.bedSpacesOwned,
+        purchaseDate: ownershipRecordsTable.purchaseDate,
+        sourceType: ownershipRecordsTable.sourceType,
+        amount: ownershipRecordsTable.amount,
+        status: ownershipRecordsTable.status,
+        notes: ownershipRecordsTable.notes,
+        createdAt: ownershipRecordsTable.createdAt,
+        residenceName: residencesTable.name,
+        investorName: sql<string>`${investor[0].fullName}`,
+        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
+      })
+      .from(ownershipRecordsTable)
+      .leftJoin(residencesTable, eq(ownershipRecordsTable.residenceId, residencesTable.id))
+      .where(eq(ownershipRecordsTable.investorId, id));
+
+    const statements = await db
+      .select()
+      .from(investorStatementsTable)
+      .where(eq(investorStatementsTable.investorId, id))
+      .limit(5);
+
+    const totalBeds = ownership.reduce((sum, o) => sum + o.bedSpacesOwned, 0);
+    const residenceCount = new Set(ownership.map((o) => o.residenceId)).size;
+
+    res.json({
+      investorId: id,
+      investorName: investor[0].fullName,
+      totalBedSpacesOwned: totalBeds,
+      roomEquivalentOwned: totalBeds / 6,
+      residenceCount,
+      ownershipRecords: ownership,
+      latestStatements: statements,
+    });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

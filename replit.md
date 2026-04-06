@@ -4,17 +4,41 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Project: ResidePro — Hostel Investment Platform
+
+A full-stack bed-space investment registry, occupancy tracker, revenue/expense engine, and investor reporting platform for university-linked accommodation investments. **NOT a student allocation system.**
+
+### Roles
+Super Admin, University Admin, Property Manager, Finance Officer, Investor, Auditor
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React 19 + Vite 7, shadcn/ui, Tailwind CSS v4
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Auth**: Clerk (@clerk/react, @clerk/express)
+- **HTTP client**: react-query + orval-generated hooks
+
+## Project Structure
+
+```
+artifacts/
+  api-server/         — Express 5 backend (port 8080), 17 route files
+  hostel-platform/    — React+Vite frontend (port 25754), all 17 admin pages
+  mockup-sandbox/     — Component preview server (canvas tooling)
+lib/
+  db/                 — Drizzle schema (14 tables) + seed script
+  api-spec/           — OpenAPI spec (openapi.yaml) — source of truth
+  api-client-react/   — Orval-generated React Query hooks
+  api-zod/            — Orval-generated Zod schemas
+```
 
 ## Key Commands
 
@@ -22,6 +46,60 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/db run seed` — seed development data
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json` — rebuild API client declarations (needed when api.ts changes)
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Database Schema (14 tables)
+
+- `residences`, `floors`, `rooms`, `bed_spaces` — physical inventory
+- `investors`, `ownership_records` — investment ledger
+- `offerings` — bed space sale offerings
+- `occupancy_snapshots`, `occupancy_import_batches` — occupancy tracking
+- `revenue_records`, `expense_records` — financial engine
+- `financial_periods` — period management
+- `investor_statements` — per-investor distribution statements
+- `notices`, `audit_logs` — comms & audit trail
+
+## Seed Data
+
+- 2 residences: Nile House, Cedar Hall (each: 3 floors, 10 rooms, 6 beds = 180 beds total)
+- 60 rooms, 360 bed spaces (beds A-D occupied, E-F vacant = 67% occupancy)
+- 5 investors with ownership records
+- Financial periods: 2023/2024 (closed), 2024/2025 (active)
+- Revenue, expense, investor statement, notice, and audit log records
+
+## Frontend Pages (17 admin pages)
+
+All pages use `AdminLayout` (sidebar + main content):
+- `/dashboard` — summary KPIs + charts
+- `/residences` — list + create/edit
+- `/residences/:id` — detail with floor/room/bed inventory
+- `/rooms` — list with residence filter
+- `/bed-spaces` — list with status/edit
+- `/investors` — list + CRUD
+- `/investors/:id` — portfolio detail with ownership + statements
+- `/offerings` — list + CRUD
+- `/ownership` — ownership ledger + record purchase
+- `/occupancy` — snapshots + CSV import
+- `/revenue` — records + CSV import
+- `/expenses` — records with approval workflow
+- `/periods` — financial periods + summary sheet
+- `/statements` — investor statements + generate
+- `/reports` — 7 report types with CSV export
+- `/notices` — notice board with CRUD
+- `/audit` — audit log viewer
+
+## Key Implementation Notes
+
+- **Clerk proxy**: `CLERK_PROXY_PATH=/api/__clerk`, must be before body parsers in app.ts
+- **Numeric columns**: `numeric` DB columns returned as strings — parse with `parseFloat()` before JSON
+- **Express 5**: async handlers need `Promise<void>`, early returns need `return;` after `res.json()`
+- **Room equivalent**: `bedSpacesOwned / 6` (bedsPerRoom default)
+- **Ownership share %**: `bedSpacesOwned / totalSaleableBedSpaces`
+- **Currency**: GHS X,XXX.XX format
+- **CSS**: Google Fonts `@import url(...)` must be FIRST line in index.css (before Tailwind imports)
+- **OpenAPI title**: Must remain "Api" (orval config depends on it)
+- **After regenerating API**: Run `pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json` to rebuild `.d.ts` files
