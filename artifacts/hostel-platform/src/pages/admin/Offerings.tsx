@@ -119,6 +119,13 @@ export default function Offerings() {
           <Button onClick={openCreate} data-testid="add-offering"><Plus className="w-4 h-4 mr-2" />New Offering</Button>
         </div>
 
+        <div className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700" data-testid="payment-plans-info">
+          <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>
+            Payment plan surcharges: full payment — no surcharge · 4 installments — +{surcharge4x}% · 12 installments — +{surcharge12x}%. Trinity Group members pay base price on all plans.
+          </span>
+        </div>
+
         {isLoading ? <Skeleton className="w-full h-64" /> : (
           <Table>
             <TableHeader>

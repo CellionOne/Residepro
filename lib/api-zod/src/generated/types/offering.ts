@@ -5,6 +5,7 @@
  * Hostel Investment Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { OfferingOfferingType } from "./offeringOfferingType";
 
 export interface Offering {
   id: number;
@@ -16,8 +17,8 @@ export interface Offering {
   trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
-  /** lease or outright */
-  offeringType: string;
+  /** Type of offering: outright sale or lease */
+  offeringType: OfferingOfferingType;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;

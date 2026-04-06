@@ -60,7 +60,12 @@ router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
 router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
 router.use("/investor",    requireRoles(ROLES.INVESTOR));
 router.use("/users",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
-router.use("/settings",    requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER));
+// GET /settings/payment-plans is readable by all authenticated users (needed for offerings display)
+// All other /settings mutations are restricted to admin/finance roles
+router.use("/settings", (req, res, next) => {
+  if (req.method === "GET" && req.url === "/payment-plans") return next();
+  return requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER)(req, res, next);
+});
 router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
 
 // Sub-routers mounted without path prefix to receive the full path for their own matching

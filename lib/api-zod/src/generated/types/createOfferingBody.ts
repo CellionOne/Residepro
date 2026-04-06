@@ -5,6 +5,7 @@
  * Hostel Investment Platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { CreateOfferingBodyOfferingType } from "./createOfferingBodyOfferingType";
 
 export interface CreateOfferingBody {
   name: string;
@@ -13,7 +14,7 @@ export interface CreateOfferingBody {
   trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
-  offeringType?: string;
+  offeringType?: CreateOfferingBodyOfferingType;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;

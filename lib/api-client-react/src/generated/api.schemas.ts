@@ -451,6 +451,17 @@ export interface InvestorPortfolio {
   latestStatements: InvestorStatement[];
 }
 
+/**
+ * Type of offering: outright sale or lease
+ */
+export type OfferingOfferingType =
+  (typeof OfferingOfferingType)[keyof typeof OfferingOfferingType];
+
+export const OfferingOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
 export interface Offering {
   id: number;
   name: string;
@@ -461,8 +472,8 @@ export interface Offering {
   trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
-  /** lease or outright */
-  offeringType: string;
+  /** Type of offering: outright sale or lease */
+  offeringType: OfferingOfferingType;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;
@@ -476,6 +487,14 @@ export interface Offering {
   updatedAt: string;
 }
 
+export type CreateOfferingBodyOfferingType =
+  (typeof CreateOfferingBodyOfferingType)[keyof typeof CreateOfferingBodyOfferingType];
+
+export const CreateOfferingBodyOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
 export interface CreateOfferingBody {
   name: string;
   residenceId: number;
@@ -483,7 +502,7 @@ export interface CreateOfferingBody {
   trinityQuota: number;
   publicQuota: number;
   bedsPerRoomRef: number;
-  offeringType?: string;
+  offeringType?: CreateOfferingBodyOfferingType;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   status: string;
@@ -495,6 +514,15 @@ export interface CreateOfferingBody {
   notes?: string | null;
 }
 
+export type UpdateOfferingBodyOfferingType =
+  | (typeof UpdateOfferingBodyOfferingType)[keyof typeof UpdateOfferingBodyOfferingType]
+  | null;
+
+export const UpdateOfferingBodyOfferingType = {
+  outright: "outright",
+  lease: "lease",
+} as const;
+
 export interface UpdateOfferingBody {
   /** @nullable */
   name?: string | null;
@@ -504,8 +532,7 @@ export interface UpdateOfferingBody {
   trinityQuota?: number | null;
   /** @nullable */
   publicQuota?: number | null;
-  /** @nullable */
-  offeringType?: string | null;
+  offeringType?: UpdateOfferingBodyOfferingType;
   /** @nullable */
   unitPricePlaceholder?: number | null;
   /** @nullable */

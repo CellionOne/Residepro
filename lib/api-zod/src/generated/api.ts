@@ -679,7 +679,9 @@ export const ListOfferingsResponseItem = zod.object({
   trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
-  offeringType: zod.string().describe("lease or outright"),
+  offeringType: zod
+    .enum(["outright", "lease"])
+    .describe("Type of offering: outright sale or lease"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -700,7 +702,7 @@ export const CreateOfferingBody = zod.object({
   trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
-  offeringType: zod.string().optional(),
+  offeringType: zod.enum(["outright", "lease"]).optional(),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -724,7 +726,9 @@ export const GetOfferingResponse = zod.object({
   trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
-  offeringType: zod.string().describe("lease or outright"),
+  offeringType: zod
+    .enum(["outright", "lease"])
+    .describe("Type of offering: outright sale or lease"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),
@@ -746,7 +750,7 @@ export const UpdateOfferingBody = zod.object({
   totalBedSpacesAvailable: zod.number().nullish(),
   trinityQuota: zod.number().nullish(),
   publicQuota: zod.number().nullish(),
-  offeringType: zod.string().nullish(),
+  offeringType: zod.enum(["outright", "lease"]).nullish(),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string().nullish(),
   openingDate: zod.string().nullish(),
@@ -763,7 +767,9 @@ export const UpdateOfferingResponse = zod.object({
   trinityQuota: zod.number(),
   publicQuota: zod.number(),
   bedsPerRoomRef: zod.number(),
-  offeringType: zod.string().describe("lease or outright"),
+  offeringType: zod
+    .enum(["outright", "lease"])
+    .describe("Type of offering: outright sale or lease"),
   unitPricePlaceholder: zod.number().nullish(),
   status: zod.string(),
   openingDate: zod.string().nullish(),

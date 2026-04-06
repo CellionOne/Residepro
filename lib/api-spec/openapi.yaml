@@ -3017,7 +3017,8 @@ components:
           type: integer
         offeringType:
           type: string
-          description: "lease or outright"
+          enum: ["outright", "lease"]
+          description: "Type of offering: outright sale or lease"
         unitPricePlaceholder:
           type: ["number", "null"]
         status:
@@ -3064,6 +3065,7 @@ components:
           type: integer
         offeringType:
           type: string
+          enum: ["outright", "lease"]
         unitPricePlaceholder:
           type: ["number", "null"]
         status:
@@ -3095,7 +3097,9 @@ components:
         publicQuota:
           type: ["integer", "null"]
         offeringType:
-          type: ["string", "null"]
+          type: string
+          enum: ["outright", "lease"]
+          nullable: true
         unitPricePlaceholder:
           type: ["number", "null"]
         status:

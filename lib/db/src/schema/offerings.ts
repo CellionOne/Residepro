@@ -5,10 +5,15 @@ import {
   integer,
   numeric,
   timestamp,
+  check,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { sql } from "drizzle-orm";
 import { residencesTable } from "./residences";
+
+export const OFFERING_TYPES = ["outright", "lease"] as const;
+export type OfferingType = typeof OFFERING_TYPES[number];
 
 export const offeringsTable = pgTable("offerings", {
   id: serial("id").primaryKey(),
@@ -33,9 +38,13 @@ export const offeringsTable = pgTable("offerings", {
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => [
+  check("offerings_offering_type_check", sql`${t.offeringType} IN ('outright', 'lease')`),
+]);
 
-export const insertOfferingSchema = createInsertSchema(offeringsTable).omit({
+export const insertOfferingSchema = createInsertSchema(offeringsTable, {
+  offeringType: z.enum(["outright", "lease"]),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
