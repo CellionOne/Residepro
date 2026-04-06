@@ -15,7 +15,13 @@ const ID_TYPES = [
   { value: "voters_card", label: "Voter's Card" },
 ] as const;
 
-function StatusScreen({ reg }: { reg: InvestorRegistration }) {
+function StatusScreen({
+  reg,
+  onResubmit,
+}: {
+  reg: InvestorRegistration;
+  onResubmit?: () => void;
+}) {
   if (reg.kycStatus === "pending") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -62,6 +68,7 @@ function StatusScreen({ reg }: { reg: InvestorRegistration }) {
     );
   }
 
+  // Rejected state — show reason and allow resubmission
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-card border rounded-2xl p-8 text-center space-y-4">
@@ -73,9 +80,17 @@ function StatusScreen({ reg }: { reg: InvestorRegistration }) {
         <h2 className="text-xl font-semibold">Application Rejected</h2>
         <p className="text-muted-foreground text-sm">
           Your application was not approved.
-          {reg.kycNotes ? ` Reason: ${reg.kycNotes}` : " Please re-submit with correct documents."}
         </p>
-        <Button variant="outline" onClick={() => window.location.reload()} className="w-full">
+        {reg.kycNotes && (
+          <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-left text-sm text-red-800">
+            <p className="font-medium mb-1">Reason from reviewer:</p>
+            <p>{reg.kycNotes}</p>
+          </div>
+        )}
+        <p className="text-muted-foreground text-sm">
+          Please correct the issues noted above and re-submit your application with valid documents.
+        </p>
+        <Button variant="outline" onClick={onResubmit} className="w-full">
           Re-submit Application
         </Button>
       </div>
@@ -121,6 +136,7 @@ export default function InvestorRegister() {
   const [uploadFileName, setUploadFileName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [resubmitting, setResubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: existingReg, isLoading: regLoading } = useGetMyRegistration({
@@ -137,8 +153,15 @@ export default function InvestorRegister() {
     );
   }
 
-  if (existingReg && existingReg.kycStatus !== "rejected") {
-    return <StatusScreen reg={existingReg} />;
+  // Show status screen for all existing registrations.
+  // For rejected applications, allow the user to click "Re-submit" to enter the form.
+  if (existingReg && !resubmitting) {
+    return (
+      <StatusScreen
+        reg={existingReg}
+        onResubmit={existingReg.kycStatus === "rejected" ? () => setResubmitting(true) : undefined}
+      />
+    );
   }
 
   if (submitted) {

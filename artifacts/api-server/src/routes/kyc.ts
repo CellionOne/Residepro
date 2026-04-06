@@ -43,6 +43,14 @@ router.post("/investor/register", async (req, res): Promise<void> => {
   const body = validateBody(req, res, submitRegistrationSchema.omit({ replitUserId: true }));
   if (!body) return;
 
+  // Validate that the submitted idDocumentPath is a private object path generated
+  // by our own upload flow (must start with /objects/). This prevents clients
+  // from submitting arbitrary paths to access or spoof another user's documents.
+  if (!body.idDocumentPath.startsWith("/objects/")) {
+    res.status(400).json({ error: "Invalid document path. Please upload your document through the provided upload form." });
+    return;
+  }
+
   try {
     const existing = await db
       .select({ id: investorRegistrationsTable.id, kycStatus: investorRegistrationsTable.kycStatus })
