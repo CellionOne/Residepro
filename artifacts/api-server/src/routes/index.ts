@@ -68,8 +68,10 @@ router.use("/notices",     requireRoles(...ADMIN_ROLES));
 router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
 router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
 // KYC self-service endpoints: any authenticated user may submit or check their registration.
-// POST /investor/register  — submit KYC (any authenticated user)
-// GET  /investor/me/registration — check KYC status (any authenticated user)
+// POST /investor/register            — submit KYC (any authenticated user)
+// GET  /investor/me/registration     — check KYC status (any authenticated user)
+// POST /investor-registration        — alias for /investor/register
+// GET  /investor-registration/me     — alias for /investor/me/registration
 // All other /investor/* routes require investor role AND verified KYC.
 router.use("/investor", (req: Request, res: Response, next: NextFunction) => {
   const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
@@ -80,6 +82,8 @@ router.use("/investor", (req: Request, res: Response, next: NextFunction) => {
   // All other investor routes: require investor role
   return requireRoles(ROLES.INVESTOR)(req, res, next);
 });
+// /investor-registration/* is always self-service (any authenticated user)
+// No additional role guard needed — inline auth check in handler
 // KYC verification gate for non-exempt investor routes
 router.use("/investor", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
@@ -113,7 +117,9 @@ router.use("/settings", (req, res, next) => {
 });
 router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
 // KYC admin endpoints restricted to admin roles; investor self-service endpoints are role-guarded inline
-router.use("/kyc",         requireRoles(...ADMIN_ROLES));
+router.use("/kyc",              requireRoles(...ADMIN_ROLES));
+// API contract alias admin endpoints (same guard as /kyc)
+router.use("/kyc-applications", requireRoles(...ADMIN_ROLES));
 router.use("/marketplace", requireRoles(ROLES.INVESTOR));
 // Marketplace also requires verified KYC
 router.use("/marketplace", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
