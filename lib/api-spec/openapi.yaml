@@ -760,6 +760,60 @@ paths:
         "404":
           description: Application not found
 
+  # ─── INVESTOR PAYMENTS ────────────────────────────────────────────────────────
+  /investor/payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Initiate a Paystack payment for an approved EOI application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiatePaymentBody"
+      responses:
+        "201":
+          description: Payment initiated — includes Paystack authorization URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InitiatePaymentResponse"
+        "400":
+          description: Validation error or invalid application state
+        "404":
+          description: Investor or application not found
+
+  /investor/payments/my-payments:
+    get:
+      operationId: listMyPayments
+      tags: [payments]
+      summary: List the investor's payment history
+      responses:
+        "200":
+          description: List of investor payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestorPayment"
+
+  /reports/payments:
+    get:
+      operationId: listPaymentsReport
+      tags: [payments]
+      summary: Admin payments report — all payments across all investors
+      responses:
+        "200":
+          description: All payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPayment"
+
   # ─── MARKETPLACE (investor-accessible) ───────────────────────────────────────
   /marketplace/offerings:
     get:
@@ -5107,3 +5161,118 @@ components:
           nullable: true
       required:
         - status
+
+    InitiatePaymentBody:
+      type: object
+      properties:
+        offeringApplicationId:
+          type: integer
+        callbackUrl:
+          type: string
+          nullable: true
+      required:
+        - offeringApplicationId
+
+    InitiatePaymentResponse:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        reference:
+          type: string
+        authorizationUrl:
+          type: string
+        accessCode:
+          type: string
+        amountKobo:
+          type: integer
+        amount:
+          type: number
+        installmentNumber:
+          type: integer
+        totalInstallments:
+          type: integer
+      required:
+        - paymentId
+        - reference
+        - authorizationUrl
+        - accessCode
+        - amountKobo
+        - amount
+        - installmentNumber
+        - totalInstallments
+
+    InvestorPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        offeringApplicationId:
+          type: integer
+        offeringName:
+          type: string
+          nullable: true
+        paystackReference:
+          type: string
+        amount:
+          type: number
+        installmentNumber:
+          type: integer
+        paymentPlan:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, success, failed]
+        paidAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - offeringApplicationId
+        - paystackReference
+        - amount
+        - installmentNumber
+        - status
+        - createdAt
+
+    AdminPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        investorName:
+          type: string
+          nullable: true
+        investorEmail:
+          type: string
+          nullable: true
+        offeringName:
+          type: string
+          nullable: true
+        paystackReference:
+          type: string
+        amount:
+          type: number
+        installmentNumber:
+          type: integer
+        totalInstallments:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, success, failed]
+        paidAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - paystackReference
+        - amount
+        - installmentNumber
+        - status
+        - createdAt

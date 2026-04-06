@@ -1417,6 +1417,67 @@ export interface UpdateOfferingApplicationBody {
   notes?: string | null;
 }
 
+export interface InitiatePaymentBody {
+  offeringApplicationId: number;
+  callbackUrl?: string | null;
+}
+
+export interface InitiatePaymentResponse {
+  paymentId: number;
+  reference: string;
+  authorizationUrl: string;
+  accessCode: string;
+  amountKobo: number;
+  amount: number;
+  installmentNumber: number;
+  totalInstallments: number;
+}
+
+export type InvestorPaymentStatus =
+  (typeof InvestorPaymentStatus)[keyof typeof InvestorPaymentStatus];
+
+export const InvestorPaymentStatus = {
+  pending: "pending",
+  success: "success",
+  failed: "failed",
+} as const;
+
+export interface InvestorPayment {
+  id: number;
+  offeringApplicationId: number;
+  offeringName?: string | null;
+  paystackReference: string;
+  amount: number;
+  installmentNumber: number;
+  paymentPlan?: string | null;
+  status: InvestorPaymentStatus;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export type AdminPaymentStatus =
+  (typeof AdminPaymentStatus)[keyof typeof AdminPaymentStatus];
+
+export const AdminPaymentStatus = {
+  pending: "pending",
+  success: "success",
+  failed: "failed",
+} as const;
+
+export interface AdminPayment {
+  id: number;
+  investorName?: string | null;
+  investorEmail?: string | null;
+  offeringName?: string | null;
+  paystackReference: string;
+  amount: number;
+  installmentNumber: number;
+  totalInstallments?: string | null;
+  status: AdminPaymentStatus;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */

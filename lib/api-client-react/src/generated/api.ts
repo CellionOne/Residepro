@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminPayment,
   ApplyForOfferingBody,
   ApproveExpenseBody,
   AuditLog,
@@ -68,10 +69,13 @@ import type {
   ImportBatch,
   ImportHistoryReportRow,
   ImportResult,
+  InitiatePaymentBody,
+  InitiatePaymentResponse,
   Investor,
   InvestorOccupancyRow,
   InvestorOffering,
   InvestorOwnershipRow,
+  InvestorPayment,
   InvestorPortfolio,
   InvestorRegistration,
   InvestorStatement,
@@ -3249,6 +3253,242 @@ export const useUpdateOfferingApplication = <
 > => {
   return useMutation(getUpdateOfferingApplicationMutationOptions(options));
 };
+
+/**
+ * @summary Initiate a Paystack payment for an approved EOI application
+ */
+export const getInitiatePaymentUrl = () => {
+  return `/api/investor/payments/initiate`;
+};
+
+export const initiatePayment = async (
+  initiatePaymentBody: InitiatePaymentBody,
+  options?: RequestInit,
+): Promise<InitiatePaymentResponse> => {
+  return customFetch<InitiatePaymentResponse>(getInitiatePaymentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(initiatePaymentBody),
+  });
+};
+
+export const getInitiatePaymentMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiatePayment>>,
+    TError,
+    { data: BodyType<InitiatePaymentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof initiatePayment>>,
+  TError,
+  { data: BodyType<InitiatePaymentBody> },
+  TContext
+> => {
+  const mutationKey = ["initiatePayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof initiatePayment>>,
+    { data: BodyType<InitiatePaymentBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return initiatePayment(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type InitiatePaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof initiatePayment>>
+>;
+export type InitiatePaymentMutationBody = BodyType<InitiatePaymentBody>;
+export type InitiatePaymentMutationError = ErrorType<void>;
+
+/**
+ * @summary Initiate a Paystack payment for an approved EOI application
+ */
+export const useInitiatePayment = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiatePayment>>,
+    TError,
+    { data: BodyType<InitiatePaymentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof initiatePayment>>,
+  TError,
+  { data: BodyType<InitiatePaymentBody> },
+  TContext
+> => {
+  return useMutation(getInitiatePaymentMutationOptions(options));
+};
+
+/**
+ * @summary List the investor's payment history
+ */
+export const getListMyPaymentsUrl = () => {
+  return `/api/investor/payments/my-payments`;
+};
+
+export const listMyPayments = async (
+  options?: RequestInit,
+): Promise<InvestorPayment[]> => {
+  return customFetch<InvestorPayment[]>(getListMyPaymentsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyPaymentsQueryKey = () => {
+  return [`/api/investor/payments/my-payments`] as const;
+};
+
+export const getListMyPaymentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyPayments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyPayments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyPaymentsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyPayments>>> = ({
+    signal,
+  }) => listMyPayments({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyPayments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMyPaymentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyPayments>>
+>;
+export type ListMyPaymentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List the investor's payment history
+ */
+
+export function useListMyPayments<
+  TData = Awaited<ReturnType<typeof listMyPayments>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyPayments>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMyPaymentsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Admin payments report — all payments across all investors
+ */
+export const getListPaymentsReportUrl = () => {
+  return `/api/reports/payments`;
+};
+
+export const listPaymentsReport = async (
+  options?: RequestInit,
+): Promise<AdminPayment[]> => {
+  return customFetch<AdminPayment[]>(getListPaymentsReportUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPaymentsReportQueryKey = () => {
+  return [`/api/reports/payments`] as const;
+};
+
+export const getListPaymentsReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPaymentsReport>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPaymentsReport>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPaymentsReportQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPaymentsReport>>
+  > = ({ signal }) => listPaymentsReport({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPaymentsReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPaymentsReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPaymentsReport>>
+>;
+export type ListPaymentsReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Admin payments report — all payments across all investors
+ */
+
+export function useListPaymentsReport<
+  TData = Awaited<ReturnType<typeof listPaymentsReport>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPaymentsReport>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPaymentsReportQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List open offerings for investors

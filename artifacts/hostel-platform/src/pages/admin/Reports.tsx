@@ -13,6 +13,7 @@ import {
   useGetInvestorStatementReport,
   useGetImportHistoryReport,
   useGetAuditActivityReport,
+  useListPaymentsReport,
   useListResidences,
   useListFinancialPeriods,
 } from "@workspace/api-client-react";
@@ -59,6 +60,7 @@ const REPORTS = [
   { id: "investor-statement", label: "Investor Statements", icon: FileText, hasResidence: true, hasPeriod: true },
   { id: "import-history", label: "Import History", icon: Upload, hasResidence: false, hasPeriod: false },
   { id: "audit-activity", label: "Audit Activity", icon: ClipboardList, hasResidence: false, hasPeriod: false },
+  { id: "payments", label: "Payments Report", icon: CreditCard, hasResidence: false, hasPeriod: false },
 ];
 
 function ReportTable({ reportId, residenceId, periodId }: { reportId: string; residenceId?: number; periodId?: number }) {
@@ -77,6 +79,7 @@ function ReportTable({ reportId, residenceId, periodId }: { reportId: string; re
   const r10 = useGetInvestorStatementReport(enabled("investor-statement") ? params : undefined!);
   const r11 = useGetImportHistoryReport(enabled("import-history") ? {} : undefined!);
   const r12 = useGetAuditActivityReport(enabled("audit-activity") ? {} : undefined!);
+  const r13 = useListPaymentsReport({ query: { enabled: enabled("payments") } });
 
   const queryMap: Record<string, { data: ReportRow[] | undefined; isLoading: boolean }> = {
     "residence-summary": r1 as { data: ReportRow[] | undefined; isLoading: boolean },
@@ -91,6 +94,7 @@ function ReportTable({ reportId, residenceId, periodId }: { reportId: string; re
     "investor-statement": r10 as { data: ReportRow[] | undefined; isLoading: boolean },
     "import-history": r11 as { data: ReportRow[] | undefined; isLoading: boolean },
     "audit-activity": r12 as { data: ReportRow[] | undefined; isLoading: boolean },
+    "payments": r13 as { data: ReportRow[] | undefined; isLoading: boolean },
   };
 
   const { data, isLoading } = queryMap[reportId] ?? { data: undefined, isLoading: false };

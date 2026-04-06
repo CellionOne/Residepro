@@ -823,6 +823,51 @@ export const UpdateOfferingApplicationResponse = zod.object({
 });
 
 /**
+ * @summary Initiate a Paystack payment for an approved EOI application
+ */
+export const InitiatePaymentBody = zod.object({
+  offeringApplicationId: zod.number(),
+  callbackUrl: zod.string().nullish(),
+});
+
+/**
+ * @summary List the investor's payment history
+ */
+export const ListMyPaymentsResponseItem = zod.object({
+  id: zod.number(),
+  offeringApplicationId: zod.number(),
+  offeringName: zod.string().nullish(),
+  paystackReference: zod.string(),
+  amount: zod.number(),
+  installmentNumber: zod.number(),
+  paymentPlan: zod.string().nullish(),
+  status: zod.enum(["pending", "success", "failed"]),
+  paidAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListMyPaymentsResponse = zod.array(ListMyPaymentsResponseItem);
+
+/**
+ * @summary Admin payments report — all payments across all investors
+ */
+export const ListPaymentsReportResponseItem = zod.object({
+  id: zod.number(),
+  investorName: zod.string().nullish(),
+  investorEmail: zod.string().nullish(),
+  offeringName: zod.string().nullish(),
+  paystackReference: zod.string(),
+  amount: zod.number(),
+  installmentNumber: zod.number(),
+  totalInstallments: zod.string().nullish(),
+  status: zod.enum(["pending", "success", "failed"]),
+  paidAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListPaymentsReportResponse = zod.array(
+  ListPaymentsReportResponseItem,
+);
+
+/**
  * @summary List open offerings for investors
  */
 export const ListMarketplaceOfferingsResponseItem = zod.object({

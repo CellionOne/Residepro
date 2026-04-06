@@ -40,6 +40,7 @@ import reportsRouter from "./reports";
 import usersRouter from "./users";
 import settingsRouter from "./settings";
 import rolesRouter from "./roles";
+import paymentsRouter from "./payments";
 
 const router: IRouter = Router();
 
@@ -56,6 +57,9 @@ router.use(uploadsRouter);
 
 // Public routes (no auth required) — must come before requireAuth
 router.use(publicRouter);
+
+// Paystack webhook — no auth, HMAC-verified internally
+router.use(paymentsRouter);
 
 router.use(requireAuth);
 

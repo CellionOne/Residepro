@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./adminPayment";
+export * from "./adminPaymentStatus";
 export * from "./applyForOfferingBody";
 export * from "./applyForOfferingBodyPaymentPlan";
 export * from "./approveExpenseBody";
@@ -64,12 +66,16 @@ export * from "./healthStatus";
 export * from "./importBatch";
 export * from "./importHistoryReportRow";
 export * from "./importResult";
+export * from "./initiatePaymentBody";
+export * from "./initiatePaymentResponse";
 export * from "./investor";
 export * from "./investorOccupancyRow";
 export * from "./investorOffering";
 export * from "./investorOfferingOfferingType";
 export * from "./investorOfferingPricing";
 export * from "./investorOwnershipRow";
+export * from "./investorPayment";
+export * from "./investorPaymentStatus";
 export * from "./investorPortfolio";
 export * from "./investorRegistration";
 export * from "./investorRegistrationKycStatus";
