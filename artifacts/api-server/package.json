@@ -8,7 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "seed:demo-users": "tsx src/seed-demo-users.ts"
+    "seed:demo-users": "tsx src/seed-demo-users.ts",
+    "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",

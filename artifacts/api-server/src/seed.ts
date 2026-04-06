@@ -1,5 +1,6 @@
 import { db } from "@workspace/db";
 import {
+  usersTable,
   residencesTable,
   floorsTable,
   roomsTable,
@@ -39,6 +40,7 @@ async function seed() {
   await db.delete(residencesTable);
   await db.delete(noticesTable);
   await db.delete(auditLogsTable);
+  await db.delete(usersTable);
 
   // ─── RESIDENCES ──────────────────────────────────────────────────────────────
   const [nileHouse, cedarHall] = await db
@@ -239,6 +241,7 @@ async function seed() {
         phone: "+233 24 100 0001",
         address: "14 Independence Ave, Accra",
         investorType: "individual",
+        replitUserId: "demo_investor",
       },
       {
         fullName: "Abena Osei",
@@ -636,11 +639,27 @@ async function seed() {
     { entityType: "expense", entityId: "1", action: "approve", summary: "Approved maintenance expense for Nile House" },
   ]);
 
+  // ─── DEMO USERS (pre-seed so all 6 role buttons work instantly) ───────────────
+  await db.insert(usersTable).values([
+    { replitUserId: "demo_super_admin",      email: "demo.superadmin@residepro.demo",  firstName: "Sandra",  lastName: "Okafor",  fullName: "Sandra Okafor",  role: "super_admin" },
+    { replitUserId: "demo_university_admin", email: "demo.uniadmin@residepro.demo",    firstName: "Kofi",    lastName: "Mensah",  fullName: "Kofi Mensah",    role: "university_admin" },
+    { replitUserId: "demo_property_manager", email: "demo.pm@residepro.demo",          firstName: "Amara",   lastName: "Diallo",  fullName: "Amara Diallo",   role: "property_manager" },
+    { replitUserId: "demo_finance_officer",  email: "demo.finance@residepro.demo",     firstName: "Chidi",   lastName: "Eze",     fullName: "Chidi Eze",      role: "finance_officer" },
+    { replitUserId: "demo_investor",         email: "demo.investor@residepro.demo",    firstName: "Ngozi",   lastName: "Adeyemi", fullName: "Ngozi Adeyemi",  role: "investor" },
+    { replitUserId: "demo_auditor",          email: "demo.auditor@residepro.demo",     firstName: "Kwame",   lastName: "Asante",  fullName: "Kwame Asante",   role: "auditor" },
+  ]);
+
   console.log("Seed complete!");
-  process.exit(0);
 }
 
-seed().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Allow direct CLI execution: `pnpm run seed`
+if (process.argv[1] && process.argv[1].includes("seed")) {
+  seed()
+    .then(() => process.exit(0))
+    .catch((e) => {
+      console.error(e);
+      process.exit(1);
+    });
+}
+
+export { seed };
