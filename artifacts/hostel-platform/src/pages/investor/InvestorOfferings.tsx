@@ -80,7 +80,6 @@ function StatusIcon({ status }: { status: string }) {
   return null;
 }
 
-// ─── Pay Now Button ────────────────────────────────────────────────────────────
 
 function PayNowButton({ app }: { app: OfferingApplication }) {
   const qc = useQueryClient();
@@ -129,7 +128,6 @@ function PayNowButton({ app }: { app: OfferingApplication }) {
   );
 }
 
-// ─── My Applications Table ────────────────────────────────────────────────────
 
 function ApplicationsTable({ apps }: { apps: OfferingApplication[] }) {
   if (!apps.length)
@@ -196,7 +194,6 @@ function ApplicationsTable({ apps }: { apps: OfferingApplication[] }) {
   );
 }
 
-// ─── My Payments Table ────────────────────────────────────────────────────────
 
 function PaymentsTable({ payments }: { payments: InvestorPayment[] }) {
   if (!payments.length)
@@ -274,7 +271,6 @@ function PaymentsTable({ payments }: { payments: InvestorPayment[] }) {
   );
 }
 
-// ─── EOI Modal ────────────────────────────────────────────────────────────────
 
 type EoiForm = {
   paymentPlan: PaymentPlan;
@@ -459,7 +455,6 @@ function EoiModal({
   );
 }
 
-// ─── Offering Card ────────────────────────────────────────────────────────────
 
 function OfferingCard({
   offering,
@@ -546,7 +541,6 @@ function OfferingCard({
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 
 type Tab = "marketplace" | "applications" | "payments";
 

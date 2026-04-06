@@ -14,9 +14,15 @@ import { totalInstallments } from "./payments";
 
 const router = Router();
 
-const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY ?? "";
+const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY;
 
 router.post("/", async (req, res): Promise<void> => {
+  if (!PAYSTACK_SECRET) {
+    console.error("[webhook-paystack] PAYSTACK_SECRET_KEY is not configured — rejecting all webhook calls");
+    res.status(500).json({ error: "Payment webhook not configured" });
+    return;
+  }
+
   const signature = req.headers["x-paystack-signature"] as string | undefined;
   if (!signature) { res.status(400).json({ error: "Missing signature" }); return; }
 

@@ -12,7 +12,7 @@ import { z } from "zod/v4";
 
 const router = Router();
 
-const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY ?? "";
+const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY;
 const PAYSTACK_BASE = "https://api.paystack.co";
 
 export function totalInstallments(paymentPlan: string): number {
@@ -21,9 +21,17 @@ export function totalInstallments(paymentPlan: string): number {
   return 1;
 }
 
-function installmentAmount(totalAmount: number, paymentPlan: string): number {
+function installmentAmount(totalAmount: number, paymentPlan: string, installmentNumber: number, alreadyPaidTotal: number): number {
   const n = totalInstallments(paymentPlan);
-  return Math.ceil((totalAmount / n) * 100) / 100;
+  const isLastInstallment = installmentNumber === n;
+  if (isLastInstallment) {
+    // Final installment = exact remainder to ensure total paid == totalAmount
+    const baseInstallment = Math.floor((totalAmount / n) * 100) / 100;
+    const alreadyPaid = alreadyPaidTotal + (installmentNumber - 1) * baseInstallment;
+    const residual = Math.round((totalAmount - alreadyPaid) * 100) / 100;
+    return residual > 0 ? residual : baseInstallment;
+  }
+  return Math.floor((totalAmount / n) * 100) / 100;
 }
 
 const initiateSchema = z.object({
@@ -33,6 +41,7 @@ const initiateSchema = z.object({
 
 router.post("/investor/payments/initiate", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+  if (!PAYSTACK_SECRET) { res.status(503).json({ error: "Payment gateway not configured." }); return; }
 
   const body = validateBody(req, res, initiateSchema);
   if (!body) return;
@@ -73,10 +82,9 @@ router.post("/investor/payments/initiate", async (req, res): Promise<void> => {
     const totalAmount = parseFloat(application.totalAmount);
     const plan = application.paymentPlan;
     const numInstallments = totalInstallments(plan);
-    const perInstallment = installmentAmount(totalAmount, plan);
 
     const paidPayments = await db
-      .select({ installmentNumber: paymentsTable.installmentNumber })
+      .select({ installmentNumber: paymentsTable.installmentNumber, amount: paymentsTable.amount })
       .from(paymentsTable)
       .where(and(
         eq(paymentsTable.offeringApplicationId, application.id),
@@ -92,6 +100,8 @@ router.post("/investor/payments/initiate", async (req, res): Promise<void> => {
     }
 
     const nextInstallment = lastPaid + 1;
+    const alreadyPaidTotal = paidPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+    const perInstallment = installmentAmount(totalAmount, plan, nextInstallment, alreadyPaidTotal);
 
     const existingPending = await db
       .select({ id: paymentsTable.id })

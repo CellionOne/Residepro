@@ -15,6 +15,13 @@
       "when": 1744034400000,
       "tag": "0001_kyc_and_notices_additions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1775509600000,
+      "tag": "0002_payments_table",
+      "breakpoints": true
     }
   ]
 }
