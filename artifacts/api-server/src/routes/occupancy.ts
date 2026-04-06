@@ -61,6 +61,16 @@ router.get("/occupancy", async (req, res): Promise<void> => {
   }
 });
 
+router.get("/occupancy/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    const row = await db.select().from(occupancySnapshotsTable).where(eq(occupancySnapshotsTable.id, id)).limit(1);
+    if (!row.length) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(row[0]);
+  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.post("/occupancy", async (req, res): Promise<void> => {
   const body = validateBody(req, res, insertOccupancySnapshotSchema);
   if (!body) return;
@@ -93,6 +103,16 @@ router.patch("/occupancy/:id", async (req, res): Promise<void> => {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
+});
+
+router.delete("/occupancy/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    const deleted = await db.delete(occupancySnapshotsTable).where(eq(occupancySnapshotsTable.id, id)).returning();
+    if (!deleted.length) { res.status(404).json({ error: "Not found" }); return; }
+    res.status(204).end();
+  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
 
 router.post("/occupancy/validate", async (req, res): Promise<void> => {

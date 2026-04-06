@@ -515,6 +515,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BedSpace"
+    delete:
+      operationId: deleteBedSpace
+      tags: [bedSpaces]
+      summary: Delete a bed space
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   # ─── INVESTORS ───────────────────────────────────────────────────────────────
   /investors:
@@ -812,6 +825,23 @@ paths:
                 $ref: "#/components/schemas/OccupancySnapshot"
 
   /occupancy/{id}:
+    get:
+      operationId: getOccupancySnapshot
+      tags: [occupancy]
+      summary: Get an occupancy snapshot by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Occupancy snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccupancySnapshot"
     patch:
       operationId: updateOccupancySnapshot
       tags: [occupancy]
@@ -835,6 +865,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OccupancySnapshot"
+    delete:
+      operationId: deleteOccupancySnapshot
+      tags: [occupancy]
+      summary: Delete an occupancy snapshot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   /occupancy/validate:
     post:
@@ -936,6 +979,23 @@ paths:
                 $ref: "#/components/schemas/RevenueRecord"
 
   /revenue/{id}:
+    get:
+      operationId: getRevenueRecord
+      tags: [revenue]
+      summary: Get a revenue record by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Revenue record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueRecord"
     patch:
       operationId: updateRevenueRecord
       tags: [revenue]
@@ -1058,6 +1118,23 @@ paths:
                 $ref: "#/components/schemas/ExpenseRecord"
 
   /expenses/{id}:
+    get:
+      operationId: getExpenseRecord
+      tags: [expenses]
+      summary: Get an expense record by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expense record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseRecord"
     patch:
       operationId: updateExpenseRecord
       tags: [expenses]

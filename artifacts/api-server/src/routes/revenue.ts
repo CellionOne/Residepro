@@ -66,6 +66,16 @@ router.get("/revenue", async (req, res): Promise<void> => {
   }
 });
 
+router.get("/revenue/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    const row = await db.select().from(revenueRecordsTable).where(eq(revenueRecordsTable.id, id)).limit(1);
+    if (!row.length) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(fmt(row[0] as Record<string, unknown>));
+  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.post("/revenue", async (req, res): Promise<void> => {
   const body = validateBody(req, res, insertRevenueRecordSchema);
   if (!body) return;

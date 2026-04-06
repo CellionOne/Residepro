@@ -516,6 +516,13 @@ export const UpdateBedSpaceResponse = zod.object({
 });
 
 /**
+ * @summary Delete a bed space
+ */
+export const DeleteBedSpaceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary List all investors
  */
 export const ListInvestorsResponseItem = zod.object({
@@ -898,6 +905,29 @@ export const CreateOccupancySnapshotBody = zod.object({
 });
 
 /**
+ * @summary Get an occupancy snapshot by ID
+ */
+export const GetOccupancySnapshotParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetOccupancySnapshotResponse = zod.object({
+  id: zod.number(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  roomId: zod.number().nullish(),
+  bedSpaceId: zod.number().nullish(),
+  reportingPeriod: zod.string(),
+  occupiedFlag: zod.boolean(),
+  occupiedCount: zod.number(),
+  vacantCount: zod.number(),
+  sourceType: zod.string(),
+  importBatchId: zod.number().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
  * @summary Update an occupancy snapshot
  */
 export const UpdateOccupancySnapshotParams = zod.object({
@@ -925,6 +955,13 @@ export const UpdateOccupancySnapshotResponse = zod.object({
   importBatchId: zod.number().nullish(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete an occupancy snapshot
+ */
+export const DeleteOccupancySnapshotParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**
@@ -1029,6 +1066,30 @@ export const CreateRevenueRecordBody = zod.object({
   status: zod.string(),
   recordDate: zod.string(),
   notes: zod.string().nullish(),
+});
+
+/**
+ * @summary Get a revenue record by ID
+ */
+export const GetRevenueRecordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetRevenueRecordResponse = zod.object({
+  id: zod.number(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  periodId: zod.number().nullish(),
+  category: zod.string(),
+  amount: zod.number(),
+  sourceType: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string(),
+  recordDate: zod.string(),
+  attachmentUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
 });
 
 /**
@@ -1155,6 +1216,31 @@ export const CreateExpenseRecordBody = zod.object({
   description: zod.string().nullish(),
   recordDate: zod.string(),
   notes: zod.string().nullish(),
+});
+
+/**
+ * @summary Get an expense record by ID
+ */
+export const GetExpenseRecordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetExpenseRecordResponse = zod.object({
+  id: zod.number(),
+  residenceId: zod.number(),
+  residenceName: zod.string().nullish(),
+  periodId: zod.number().nullish(),
+  category: zod.string(),
+  amount: zod.number(),
+  approvalStatus: zod.string(),
+  description: zod.string().nullish(),
+  recordDate: zod.string(),
+  attachmentUrl: zod.string().nullish(),
+  approvedBy: zod.string().nullish(),
+  approvedAt: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
 });
 
 /**

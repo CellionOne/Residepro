@@ -2226,6 +2226,90 @@ export const useUpdateBedSpace = <
 };
 
 /**
+ * @summary Delete a bed space
+ */
+export const getDeleteBedSpaceUrl = (id: number) => {
+  return `/api/bed-spaces/${id}`;
+};
+
+export const deleteBedSpace = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteBedSpaceUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBedSpaceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBedSpace>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBedSpace>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteBedSpace"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBedSpace>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteBedSpace(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBedSpaceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBedSpace>>
+>;
+
+export type DeleteBedSpaceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a bed space
+ */
+export const useDeleteBedSpace = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBedSpace>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBedSpace>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteBedSpaceMutationOptions(options));
+};
+
+/**
  * @summary List all investors
  */
 export const getListInvestorsUrl = () => {
@@ -3536,6 +3620,94 @@ export const useCreateOccupancySnapshot = <
 };
 
 /**
+ * @summary Get an occupancy snapshot by ID
+ */
+export const getGetOccupancySnapshotUrl = (id: number) => {
+  return `/api/occupancy/${id}`;
+};
+
+export const getOccupancySnapshot = async (
+  id: number,
+  options?: RequestInit,
+): Promise<OccupancySnapshot> => {
+  return customFetch<OccupancySnapshot>(getGetOccupancySnapshotUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOccupancySnapshotQueryKey = (id: number) => {
+  return [`/api/occupancy/${id}`] as const;
+};
+
+export const getGetOccupancySnapshotQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOccupancySnapshot>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOccupancySnapshot>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOccupancySnapshotQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getOccupancySnapshot>>
+  > = ({ signal }) => getOccupancySnapshot(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOccupancySnapshot>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetOccupancySnapshotQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOccupancySnapshot>>
+>;
+export type GetOccupancySnapshotQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get an occupancy snapshot by ID
+ */
+
+export function useGetOccupancySnapshot<
+  TData = Awaited<ReturnType<typeof getOccupancySnapshot>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOccupancySnapshot>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOccupancySnapshotQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Update an occupancy snapshot
  */
 export const getUpdateOccupancySnapshotUrl = (id: number) => {
@@ -3621,6 +3793,90 @@ export const useUpdateOccupancySnapshot = <
   TContext
 > => {
   return useMutation(getUpdateOccupancySnapshotMutationOptions(options));
+};
+
+/**
+ * @summary Delete an occupancy snapshot
+ */
+export const getDeleteOccupancySnapshotUrl = (id: number) => {
+  return `/api/occupancy/${id}`;
+};
+
+export const deleteOccupancySnapshot = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteOccupancySnapshotUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteOccupancySnapshotMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteOccupancySnapshot>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteOccupancySnapshot>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteOccupancySnapshot"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteOccupancySnapshot>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteOccupancySnapshot(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteOccupancySnapshotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteOccupancySnapshot>>
+>;
+
+export type DeleteOccupancySnapshotMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an occupancy snapshot
+ */
+export const useDeleteOccupancySnapshot = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteOccupancySnapshot>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteOccupancySnapshot>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteOccupancySnapshotMutationOptions(options));
 };
 
 /**
@@ -4053,6 +4309,93 @@ export const useCreateRevenueRecord = <
 > => {
   return useMutation(getCreateRevenueRecordMutationOptions(options));
 };
+
+/**
+ * @summary Get a revenue record by ID
+ */
+export const getGetRevenueRecordUrl = (id: number) => {
+  return `/api/revenue/${id}`;
+};
+
+export const getRevenueRecord = async (
+  id: number,
+  options?: RequestInit,
+): Promise<RevenueRecord> => {
+  return customFetch<RevenueRecord>(getGetRevenueRecordUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRevenueRecordQueryKey = (id: number) => {
+  return [`/api/revenue/${id}`] as const;
+};
+
+export const getGetRevenueRecordQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRevenueRecord>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRevenueRecord>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRevenueRecordQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRevenueRecord>>
+  > = ({ signal }) => getRevenueRecord(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRevenueRecord>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRevenueRecordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRevenueRecord>>
+>;
+export type GetRevenueRecordQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a revenue record by ID
+ */
+
+export function useGetRevenueRecord<
+  TData = Awaited<ReturnType<typeof getRevenueRecord>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRevenueRecord>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRevenueRecordQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Update a revenue record
@@ -4579,6 +4922,93 @@ export const useCreateExpenseRecord = <
 > => {
   return useMutation(getCreateExpenseRecordMutationOptions(options));
 };
+
+/**
+ * @summary Get an expense record by ID
+ */
+export const getGetExpenseRecordUrl = (id: number) => {
+  return `/api/expenses/${id}`;
+};
+
+export const getExpenseRecord = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ExpenseRecord> => {
+  return customFetch<ExpenseRecord>(getGetExpenseRecordUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetExpenseRecordQueryKey = (id: number) => {
+  return [`/api/expenses/${id}`] as const;
+};
+
+export const getGetExpenseRecordQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseRecord>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getExpenseRecord>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetExpenseRecordQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseRecord>>
+  > = ({ signal }) => getExpenseRecord(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseRecord>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetExpenseRecordQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseRecord>>
+>;
+export type GetExpenseRecordQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get an expense record by ID
+ */
+
+export function useGetExpenseRecord<
+  TData = Awaited<ReturnType<typeof getExpenseRecord>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getExpenseRecord>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetExpenseRecordQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Update an expense record

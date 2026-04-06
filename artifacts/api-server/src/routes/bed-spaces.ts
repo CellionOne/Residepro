@@ -84,4 +84,20 @@ router.patch("/bed-spaces/:id", async (req, res): Promise<void> => {
   }
 });
 
+router.delete("/bed-spaces/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    const deleted = await db.delete(bedSpacesTable).where(eq(bedSpacesTable.id, id)).returning();
+    if (!deleted.length) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.status(204).end();
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;
