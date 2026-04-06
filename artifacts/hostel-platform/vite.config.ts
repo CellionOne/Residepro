@@ -53,6 +53,11 @@ export default defineConfig({
     },
     dedupe: ["react", "react-dom"],
   },
+  define: {
+    "import.meta.env.VITE_PAYSTACK_PUBLIC_KEY": JSON.stringify(
+      process.env.PAYSTACK_PUBLIC_KEY ?? ""
+    ),
+  },
   root: path.resolve(import.meta.dirname),
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),

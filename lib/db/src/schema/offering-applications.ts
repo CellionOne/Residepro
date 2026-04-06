@@ -33,6 +33,8 @@ export const offeringApplicationsTable = pgTable("offering_applications", {
   totalAmount: numeric("total_amount", { precision: 15, scale: 2 }).notNull(),
   status: text("status").notNull().default("pending"),
   notes: text("notes"),
+  installmentsPaid: integer("installments_paid").notNull().default(0),
+  lastPaidAt: timestamp("last_paid_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [

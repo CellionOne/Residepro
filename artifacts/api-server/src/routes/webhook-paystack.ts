@@ -81,6 +81,12 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
   const paidAt = new Date();
   await db.update(paymentsTable).set({ status: "success", paidAt }).where(eq(paymentsTable.id, payment.id));
 
+  // Update offering application with installment progress immediately
+  await db
+    .update(offeringApplicationsTable)
+    .set({ lastPaidAt: paidAt, updatedAt: paidAt })
+    .where(eq(offeringApplicationsTable.id, payment.offeringApplicationId));
+
   const appRows = await db
     .select({
       id: offeringApplicationsTable.id,
@@ -106,6 +112,12 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
   // Count distinct installment numbers covered by successful payments
   const distinctInstallments = new Set(successPayments.map((p) => p.installmentNumber)).size;
   const isFullyPaid = distinctInstallments >= numInstallments;
+
+  // Persist installment progress to the application record
+  await db
+    .update(offeringApplicationsTable)
+    .set({ installmentsPaid: distinctInstallments, updatedAt: paidAt })
+    .where(eq(offeringApplicationsTable.id, app.id));
 
   const investorRows = await db
     .select({ replitUserId: investorsTable.replitUserId })

@@ -1,5 +1,5 @@
--- Migration: Paystack payments table
--- Applied via direct DDL (drizzle-kit push not used). Documents schema changes for auditability.
+-- Migration: Paystack payments table + installment progress columns on offering_applications
+-- Applied via direct DDL. Documents schema changes for auditability.
 
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "payments" (
@@ -19,3 +19,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "payments_paystack_reference_idx" ON "payments
 CREATE INDEX IF NOT EXISTS "payments_offering_application_id_idx" ON "payments" ("offering_application_id");
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "payments_investor_id_idx" ON "payments" ("investor_id");
+--> statement-breakpoint
+ALTER TABLE "offering_applications" ADD COLUMN IF NOT EXISTS "installments_paid" integer DEFAULT 0 NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "offering_applications" ADD COLUMN IF NOT EXISTS "last_paid_at" timestamptz;
