@@ -99,11 +99,13 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
 
   const numInstallments = totalInstallments(app.paymentPlan);
   const successPayments = await db
-    .select({ id: paymentsTable.id })
+    .select({ installmentNumber: paymentsTable.installmentNumber, amount: paymentsTable.amount })
     .from(paymentsTable)
     .where(and(eq(paymentsTable.offeringApplicationId, app.id), eq(paymentsTable.status, "success")));
 
-  const isFullyPaid = successPayments.length >= numInstallments;
+  // Count distinct installment numbers covered by successful payments
+  const distinctInstallments = new Set(successPayments.map((p) => p.installmentNumber)).size;
+  const isFullyPaid = distinctInstallments >= numInstallments;
 
   const investorRows = await db
     .select({ replitUserId: investorsTable.replitUserId })
@@ -145,10 +147,9 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
       targetRole: null,
     });
   } else {
-    const paidCount = successPayments.length;
     await db.insert(noticesTable).values({
-      title: `Installment ${paidCount} of ${numInstallments} Received`,
-      content: `Installment ${paidCount} of ${numInstallments} confirmed. ${numInstallments - paidCount} remaining.`,
+      title: `Installment ${distinctInstallments} of ${numInstallments} Received`,
+      content: `Installment ${distinctInstallments} of ${numInstallments} confirmed. ${numInstallments - distinctInstallments} remaining.`,
       status: "published",
       targetUserId: investorUserId,
       targetRole: null,

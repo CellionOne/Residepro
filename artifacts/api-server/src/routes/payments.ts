@@ -23,13 +23,10 @@ export function totalInstallments(paymentPlan: string): number {
 
 function installmentAmount(totalAmount: number, paymentPlan: string, installmentNumber: number, alreadyPaidTotal: number): number {
   const n = totalInstallments(paymentPlan);
-  const isLastInstallment = installmentNumber === n;
-  if (isLastInstallment) {
-    // Final installment = exact remainder to ensure total paid == totalAmount
-    const baseInstallment = Math.floor((totalAmount / n) * 100) / 100;
-    const alreadyPaid = alreadyPaidTotal + (installmentNumber - 1) * baseInstallment;
-    const residual = Math.round((totalAmount - alreadyPaid) * 100) / 100;
-    return residual > 0 ? residual : baseInstallment;
+  if (installmentNumber === n) {
+    // Final installment: charge exact remainder so total collected == totalAmount
+    const residual = Math.round((totalAmount - alreadyPaidTotal) * 100) / 100;
+    return residual > 0 ? residual : Math.floor((totalAmount / n) * 100) / 100;
   }
   return Math.floor((totalAmount / n) * 100) / 100;
 }
