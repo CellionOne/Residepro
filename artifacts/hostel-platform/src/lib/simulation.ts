@@ -103,7 +103,7 @@ export function simulate(inputs: SimulationInputs): SimulationResults {
 
   const cashFlow: CashFlowYear[] = [];
   let cumulative = 0;
-  for (let y = 1; y <= Math.max(1, Math.min(years, 20)); y++) {
+  for (let y = 1; y <= Math.max(1, Math.min(years, 5)); y++) {
     cumulative += annualNetRevenue;
     cashFlow.push({
       year: y,

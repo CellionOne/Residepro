@@ -121,6 +121,16 @@ export default function OfferingSimulator({ open, onClose, offering }: Props) {
     }
   }, [open, offering?.id]);
 
+  useEffect(() => {
+    if (paymentPlans && open) {
+      setForm((f) => ({
+        ...f,
+        surcharge4x: paymentPlans.surcharge4x ?? f.surcharge4x,
+        surcharge12x: paymentPlans.surcharge12x ?? f.surcharge12x,
+      }));
+    }
+  }, [paymentPlans, open]);
+
   const set = <K extends keyof SimForm>(key: K, val: SimForm[K]) =>
     setForm((f) => ({ ...f, [key]: val }));
 
@@ -217,8 +227,8 @@ export default function OfferingSimulator({ open, onClose, offering }: Props) {
               {numInput("Operating Cost (%)", form.opCostPct, (v) => set("opCostPct", v), {
                 min: 0, max: 100, step: 1, suffix: "% of gross",
               })}
-              {numInput("Years to Project", form.years, (v) => set("years", Math.max(1, Math.min(20, v))), {
-                min: 1, max: 20, hint: "1–20 years",
+              {numInput("Years to Project", form.years, (v) => set("years", Math.max(1, Math.min(5, v))), {
+                min: 1, max: 5, hint: "1–5 years",
               })}
             </div>
 
@@ -300,6 +310,26 @@ export default function OfferingSimulator({ open, onClose, offering }: Props) {
                 </div>
               </div>
             </div>
+
+            {form.trinityBeds > 0 && (
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2" data-testid="trinity-vs-public-breakdown">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Investor Type Breakdown</p>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="bg-white border rounded-lg p-3 space-y-1">
+                    <p className="text-xs text-gray-500 font-medium">Trinity Group</p>
+                    <p className="font-semibold text-gray-900">{Math.min(form.trinityBeds, form.totalBeds)} beds</p>
+                    <p className="text-xs text-gray-600">{currency(form.unitPrice * Math.min(form.trinityBeds, form.totalBeds))} capital</p>
+                    <p className="text-xs text-green-700">No surcharge on any plan</p>
+                  </div>
+                  <div className="bg-white border rounded-lg p-3 space-y-1">
+                    <p className="text-xs text-gray-500 font-medium">Public Investors</p>
+                    <p className="font-semibold text-gray-900">{Math.max(0, form.totalBeds - Math.min(form.trinityBeds, form.totalBeds))} beds</p>
+                    <p className="text-xs text-gray-600">{currency(results.totalCapitalRaise - form.unitPrice * Math.min(form.trinityBeds, form.totalBeds))} capital</p>
+                    <p className="text-xs text-amber-700">Surcharges apply on installment plans</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <Separator />
 
