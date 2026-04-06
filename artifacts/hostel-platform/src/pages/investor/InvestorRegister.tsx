@@ -191,23 +191,21 @@ export default function InvestorRegister() {
     setUploadFileName(file.name);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/storage/uploads/request-url`, {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`${API_BASE}/uploads/kyc-id`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+        body: formData,
       });
-      if (!res.ok) throw new Error("Failed to get upload URL");
-      const { uploadURL, objectPath } = await res.json();
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error ?? "Upload failed");
+      }
+      const { url } = await res.json();
 
-      const uploadRes = await fetch(uploadURL, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!uploadRes.ok) throw new Error("Upload to storage failed");
-
-      set("idDocumentPath", objectPath);
+      set("idDocumentPath", url);
       setUploadState("done");
     } catch (err) {
       setUploadState("error");

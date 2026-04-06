@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import storageRouter from "./storage";
+import uploadsRouter from "./uploads";
 import investorPortalRouter from "./investor-portal";
 import kycRouter from "./kyc";
 import marketplaceRouter from "./marketplace";
@@ -46,6 +47,9 @@ router.use(authRouter);
 
 // Storage routes — public object serving is unauthenticated
 router.use(storageRouter);
+
+// Upload routes — auth is checked inline (unauthenticated requests return 401)
+router.use(uploadsRouter);
 
 router.use(requireAuth);
 
@@ -84,7 +88,10 @@ router.use("/investor", (req: Request, res: Response, next: NextFunction) => {
 });
 // /investor-registration/* is always self-service (any authenticated user)
 // No additional role guard needed — inline auth check in handler
-// KYC verification gate for non-exempt investor routes
+// KYC verification gate for non-exempt investor routes.
+// Grandfathering rule: investors with no registration row are allowed through
+// (they were created manually by an admin before self-service KYC existed).
+// Only block if a registration row exists AND its status is not 'verified'.
 router.use("/investor", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
   const isKycSelfService =
@@ -98,7 +105,9 @@ router.use("/investor", async (req: Request, res: Response, next: NextFunction):
       .from(investorRegistrationsTable)
       .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
       .limit(1);
-    if (!rows.length || rows[0].kycStatus !== "verified") {
+    // No registration row → grandfathered manual investor, allow through
+    if (!rows.length) { next(); return; }
+    if (rows[0].kycStatus !== "verified") {
       res.status(403).json({ error: "KYC verification required. Please complete your identity verification to access the investor portal." });
       return;
     }
@@ -121,7 +130,7 @@ router.use("/kyc",              requireRoles(...ADMIN_ROLES));
 // API contract alias admin endpoints (same guard as /kyc)
 router.use("/kyc-applications", requireRoles(...ADMIN_ROLES));
 router.use("/marketplace", requireRoles(ROLES.INVESTOR));
-// Marketplace also requires verified KYC
+// Marketplace KYC gate. Same grandfathering rule: no registration row = allowed.
 router.use("/marketplace", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const rows = await db
@@ -129,7 +138,9 @@ router.use("/marketplace", async (req: Request, res: Response, next: NextFunctio
       .from(investorRegistrationsTable)
       .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
       .limit(1);
-    if (!rows.length || rows[0].kycStatus !== "verified") {
+    // No registration row → grandfathered manual investor, allow through
+    if (!rows.length) { next(); return; }
+    if (rows[0].kycStatus !== "verified") {
       res.status(403).json({ error: "KYC verification required to access the investment marketplace." });
       return;
     }
