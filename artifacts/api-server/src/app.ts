@@ -1,18 +1,13 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
-import { clerkMiddleware } from "@clerk/express";
+import { authMiddleware } from "./middlewares/authMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
-import {
-  CLERK_PROXY_PATH,
-  clerkProxyMiddleware,
-} from "./middlewares/clerkProxyMiddleware";
 import { auditMutations } from "./middlewares/auditMiddleware";
 
 const app: Express = express();
-
-app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 
 app.use(
   pinoHttp({
@@ -34,17 +29,12 @@ app.use(
   })
 );
 
-app.use(
-  cors({
-    credentials: true,
-    origin: true,
-  })
-);
-
+app.use(cors({ credentials: true, origin: true }));
+app.use(cookieParser());
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-app.use(clerkMiddleware());
+app.use(authMiddleware);
 
 app.use("/api", auditMutations, router);
 

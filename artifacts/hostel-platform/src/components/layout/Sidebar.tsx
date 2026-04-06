@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useUser, useClerk } from "@clerk/react";
+import { useAuth } from "@workspace/replit-auth-web";
 import {
   Building2,
   LayoutDashboard,
@@ -42,8 +42,10 @@ const adminNavItems = [
 
 export default function Sidebar() {
   const [location] = useLocation();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { user, logout } = useAuth();
+
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Admin User";
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col h-screen fixed left-0 top-0">
@@ -83,19 +85,19 @@ export default function Sidebar() {
       <div className="p-4 border-t border-sidebar-border/50">
         <div className="flex items-center gap-3 px-3 py-2 text-sidebar-foreground mb-4">
           <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center text-xs font-medium">
-            {user?.firstName?.charAt(0) || "U"}
+            {initial}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{user?.fullName || "Admin User"}</p>
-            <p className="text-xs text-sidebar-foreground/50 truncate">{user?.primaryEmailAddress?.emailAddress}</p>
+            <p className="text-sm font-medium truncate">{displayName}</p>
+            <p className="text-xs text-sidebar-foreground/50 truncate">{user?.email ?? ""}</p>
           </div>
         </div>
         <button
-          onClick={() => signOut()}
+          onClick={logout}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors"
         >
           <LogOut className="w-4 h-4" />
-          Sign Out
+          Log Out
         </button>
       </div>
     </aside>

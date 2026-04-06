@@ -1,8 +1,9 @@
-import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
 import { Building2, ChartBar, Users, ShieldCheck } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 export default function Landing() {
+  const { login } = useAuth();
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="px-6 py-4 flex items-center justify-between border-b bg-card">
@@ -13,12 +14,18 @@ export default function Landing() {
           <span className="font-bold text-xl tracking-tight">ResidePro</span>
         </div>
         <div className="flex items-center gap-4">
-          <Link href="/sign-in" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-            Sign In
-          </Link>
-          <Link href="/sign-up" className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90">
+          <button
+            onClick={login}
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Log In
+          </button>
+          <button
+            onClick={login}
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+          >
             Get Started
-          </Link>
+          </button>
         </div>
       </header>
 
@@ -31,12 +38,18 @@ export default function Landing() {
             The financial and operational intelligence layer for bed-space investments, occupancy tracking, and investor reporting.
           </p>
           <div className="flex gap-4">
-            <Link href="/sign-in" className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90">
+            <button
+              onClick={login}
+              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+            >
               Access Dashboard
-            </Link>
-            <Link href="/sign-up" className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+            </button>
+            <button
+              onClick={login}
+              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
               Request Demo
-            </Link>
+            </button>
           </div>
         </section>
 

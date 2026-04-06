@@ -9,7 +9,6 @@ import {
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
-import { getAuth } from "@clerk/express";
 
 const router = Router();
 
@@ -136,8 +135,7 @@ router.post("/expenses/:id/approve", async (req, res): Promise<void> => {
   if (!id) return;
   const body = validateBody(req, res, approveSchema);
   if (!body) return;
-  const { userId } = getAuth(req);
-  const approvedBy = userId ?? "system";
+  const approvedBy = req.user?.id ?? "system";
   try {
     const updated = await db
       .update(expenseRecordsTable)

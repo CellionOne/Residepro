@@ -4,7 +4,6 @@ import { db } from "@workspace/db";
 import { systemSettingsTable, insertSystemSettingSchema } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { validateBody, validateQuery } from "../lib/validate";
-import { getAuth } from "@clerk/express";
 
 const router = Router();
 
@@ -34,7 +33,7 @@ router.put("/settings/:key", async (req, res): Promise<void> => {
   const key = req.params.key;
   const body = validateBody(req, res, upsertSettingSchema.omit({ key: true }));
   if (!body) return;
-  const { userId } = getAuth(req);
+  const userId = req.user?.id;
   try {
     const existing = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, key));
     if (existing.length) {

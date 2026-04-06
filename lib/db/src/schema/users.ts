@@ -4,10 +4,13 @@ import { z } from "zod/v4";
 
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
-  clerkUserId: text("clerk_user_id").unique(),
-  email: text("email").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  role: text("role").notNull().default("property_manager"),
+  replitUserId: text("replit_user_id").unique(),
+  email: text("email").unique(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  fullName: text("full_name"),
+  profileImageUrl: text("profile_image_url"),
+  role: text("role").notNull().default("investor"),
   universityId: text("university_id"),
   isActive: boolean("is_active").notNull().default(true),
   lastLoginAt: text("last_login_at"),

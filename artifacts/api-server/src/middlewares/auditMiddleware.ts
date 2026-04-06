@@ -6,15 +6,10 @@
  */
 
 import type { RequestHandler } from "express";
-import { getAuth } from "@clerk/express";
 import { db } from "@workspace/db";
 import { auditLogsTable } from "@workspace/db/schema";
 import { logger } from "../lib/logger";
 
-/**
- * Extracts a readable entity type from the request path.
- * e.g. "/api/residences/5" → "residence"
- */
 function extractEntityType(path: string): string {
   const segments = path.replace(/^\/api\//, "").split("/").filter(Boolean);
   const rawName = segments[0] ?? "unknown";
@@ -38,12 +33,6 @@ function actionFromMethod(method: string): string {
   }
 }
 
-/**
- * auditMutations — middleware that auto-logs all mutating requests
- * to the audit_logs table when the response status code is 2xx.
- *
- * Must be applied AFTER express.json() middleware.
- */
 function writeAuditLog(
   req: Parameters<RequestHandler>[0],
   statusCode: number,
@@ -51,7 +40,7 @@ function writeAuditLog(
 ): void {
   if (statusCode < 200 || statusCode >= 300) return;
 
-  const auth = getAuth(req);
+  const userId = req.user?.id ?? null;
   const entityType = extractEntityType(req.path);
   const entityId =
     extractEntityId(req.path) ??
@@ -65,7 +54,7 @@ function writeAuditLog(
       entityId,
       action,
       summary,
-      userId: auth?.userId ?? null,
+      userId,
     })
     .execute()
     .catch((err) => logger.error(err, "audit log insert failed"));

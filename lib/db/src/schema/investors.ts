@@ -15,7 +15,7 @@ export const investorsTable = pgTable("investors", {
   address: text("address"),
   investorType: text("investor_type").notNull().default("individual"),
   organisationName: text("organisation_name"),
-  clerkUserId: text("clerk_user_id"),
+  replitUserId: text("replit_user_id"),
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

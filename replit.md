@@ -23,7 +23,7 @@ Super Admin, University Admin, Property Manager, Finance Officer, Investor, Audi
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
-- **Auth**: Clerk (@clerk/react, @clerk/express)
+- **Auth**: Replit Auth (OpenID Connect / PKCE via `openid-client`; sessions stored in PostgreSQL `sessions` table)
 - **HTTP client**: react-query + orval-generated hooks
 
 ## Project Structure
@@ -34,10 +34,11 @@ artifacts/
   hostel-platform/    — React+Vite frontend (port 25754), all 17 admin pages
   mockup-sandbox/     — Component preview server (canvas tooling)
 lib/
-  db/                 — Drizzle schema (14 tables) + seed script
+  db/                 — Drizzle schema (15 tables: +sessions) + seed script
   api-spec/           — OpenAPI spec (openapi.yaml) — source of truth
   api-client-react/   — Orval-generated React Query hooks
   api-zod/            — Orval-generated Zod schemas
+  replit-auth-web/    — React useAuth() hook (calls GET /api/auth/user)
 ```
 
 ## Key Commands
@@ -94,15 +95,23 @@ All pages use `AdminLayout` (sidebar + main content):
 - `/settings` — account info + platform version (all roles)
 - `/investor/dashboard` — investor portal with portfolio + statements (investor role)
 
+## Auth: Replit Auth (OIDC)
+
+- Login flow: `GET /api/login` → Replit OIDC → `GET /api/callback` → sets session cookie → redirect
+- Logout: `GET /api/logout` → clears session → Replit end-session URL
+- Session: stored in PostgreSQL `sessions` table; TTL 7 days; `req.user` populated by `authMiddleware`
+- `useAuth()` hook from `@workspace/replit-auth-web` calls `GET /api/auth/user` (cookie-based)
+- `AuthUser` fields: `id` (Replit sub), `email`, `firstName`, `lastName`, `profileImageUrl`, `role`
+- Roles stored in `users.role` DB column (default `"investor"`); admin must set role after first login
+
 ## Frontend RBAC
 
-`RoleGuard` component in `App.tsx` checks `user.publicMetadata.role` against `allowedRoles`.
-In development (`import.meta.env.DEV`), if no role is set, access is granted (mirrors backend).
+`RoleGuard` component in `App.tsx` checks `user.role` from `useAuth()` against `allowedRoles`.
 Supported roles: `super_admin`, `university_admin`, `property_manager`, `finance_officer`, `investor`, `auditor`.
 
 ## Key Implementation Notes
 
-- **Clerk proxy**: `CLERK_PROXY_PATH=/api/__clerk`, must be before body parsers in app.ts
+- **Sessions table**: `sessions` table in DB (PK: `sid varchar(255)`, `data jsonb`, `expiresAt timestamptz`)
 - **Numeric columns**: `numeric` DB columns returned as strings — parse with `parseFloat()` before JSON
 - **Express 5**: async handlers need `Promise<void>`, early returns need `return;` after `res.json()`
 - **Room equivalent**: `bedSpacesOwned / 6` (bedsPerRoom default)

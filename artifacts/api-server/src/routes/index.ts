@@ -35,9 +35,10 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 
-router.use(requireAuth);
-
+// Auth routes must be before requireAuth so /auth/user, /login, /callback, /logout are public
 router.use(authRouter);
+
+router.use(requireAuth);
 
 router.use(requireRoles(...ALL_STAFF_ROLES), dashboardRouter);
 router.use(requireRoles(...ADMIN_ROLES), residencesRouter);

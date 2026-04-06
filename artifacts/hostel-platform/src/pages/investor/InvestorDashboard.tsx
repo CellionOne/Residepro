@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { useGetMyPortfolio, useGetMyStatements, useGetMyOccupancy } from "@workspace/api-client-react";
 import type { InvestorPortfolio, InvestorStatement, InvestorOccupancyRow } from "@workspace/api-client-react";
 import InvestorLayout from "@/components/layout/InvestorLayout";
@@ -129,7 +129,7 @@ function StatementsTable({ statements }: { statements: InvestorStatement[] }) {
 }
 
 export default function InvestorDashboard() {
-  const { user } = useUser();
+  const { user } = useAuth();
 
   const { data: portfolio, isLoading: portfolioLoading, error: portfolioError } = useGetMyPortfolio();
   const { data: statements, isLoading: statementsLoading } = useGetMyStatements();

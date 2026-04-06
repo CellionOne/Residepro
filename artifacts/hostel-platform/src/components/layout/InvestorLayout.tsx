@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, TrendingUp, FileText, LogOut } from "lucide-react";
-import { useClerk, useUser } from "@clerk/react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -14,9 +14,10 @@ const NAV = [
 
 export default function InvestorLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { signOut } = useClerk();
-  const { user } = useUser();
-  const initials = (user?.fullName ?? "IN").split(" ").map((n: string) => n[0]).join("").toUpperCase();
+  const { user, logout } = useAuth();
+
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Investor";
+  const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -57,10 +58,10 @@ export default function InvestorLayout({ children }: { children: React.ReactNode
             <AvatarFallback className="text-xs">{initials}</AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{user?.fullName ?? "Investor"}</p>
-            <p className="text-xs text-muted-foreground truncate">{user?.primaryEmailAddress?.emailAddress ?? ""}</p>
+            <p className="text-sm font-medium truncate">{displayName}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email ?? ""}</p>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => signOut()} title="Sign out">
+          <Button variant="ghost" size="icon" onClick={logout} title="Log out">
             <LogOut className="w-4 h-4" />
           </Button>
         </div>

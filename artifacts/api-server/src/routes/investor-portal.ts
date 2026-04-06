@@ -17,31 +17,29 @@ import {
   financialPeriodsTable,
 } from "@workspace/db/schema";
 import { eq, sql, desc } from "drizzle-orm";
-import { getAuth } from "@clerk/express";
 
 const router = Router();
 
-async function resolveInvestorByClerkId(
-  clerkUserId: string
+async function resolveInvestorByReplitUserId(
+  replitUserId: string
 ): Promise<{ id: number; fullName: string } | null> {
   const rows = await db
     .select({ id: investorsTable.id, fullName: investorsTable.fullName })
     .from(investorsTable)
-    .where(eq(investorsTable.clerkUserId, clerkUserId))
+    .where(eq(investorsTable.replitUserId, replitUserId))
     .limit(1);
   return rows[0] ?? null;
 }
 
 router.get("/investor/me/portfolio", async (req, res): Promise<void> => {
-  const { userId } = getAuth(req);
-  if (!userId) {
+  if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
   try {
-    const investor = await resolveInvestorByClerkId(userId);
+    const investor = await resolveInvestorByReplitUserId(req.user.id);
     if (!investor) {
-      res.status(404).json({ error: "Investor profile not found for this user" });
+      res.status(404).json({ error: "Investor profile not found for this account. Contact your administrator to link your account." });
       return;
     }
 
@@ -84,15 +82,14 @@ router.get("/investor/me/portfolio", async (req, res): Promise<void> => {
 });
 
 router.get("/investor/me/statements", async (req, res): Promise<void> => {
-  const { userId } = getAuth(req);
-  if (!userId) {
+  if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
   try {
-    const investor = await resolveInvestorByClerkId(userId);
+    const investor = await resolveInvestorByReplitUserId(req.user.id);
     if (!investor) {
-      res.status(404).json({ error: "Investor profile not found for this user" });
+      res.status(404).json({ error: "Investor profile not found for this account. Contact your administrator to link your account." });
       return;
     }
 
@@ -140,15 +137,14 @@ router.get("/investor/me/statements", async (req, res): Promise<void> => {
 });
 
 router.get("/investor/me/occupancy", async (req, res): Promise<void> => {
-  const { userId } = getAuth(req);
-  if (!userId) {
+  if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
   try {
-    const investor = await resolveInvestorByClerkId(userId);
+    const investor = await resolveInvestorByReplitUserId(req.user.id);
     if (!investor) {
-      res.status(404).json({ error: "Investor profile not found for this user" });
+      res.status(404).json({ error: "Investor profile not found for this account. Contact your administrator to link your account." });
       return;
     }
 

@@ -1,8 +1,10 @@
-import { useUser } from "@clerk/react";
+import { useAuth } from "@workspace/replit-auth-web";
 import AdminLayout from "@/components/layout/AdminLayout";
 
 export default function Settings() {
-  const { user } = useUser();
+  const { user } = useAuth();
+
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—";
 
   return (
     <AdminLayout>
@@ -18,16 +20,16 @@ export default function Settings() {
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-gray-500 w-28">Full Name</span>
-                <span className="text-gray-900">{user?.fullName || "—"}</span>
+                <span className="text-gray-900">{displayName}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-gray-500 w-28">Email</span>
-                <span className="text-gray-900">{user?.primaryEmailAddress?.emailAddress || "—"}</span>
+                <span className="text-gray-900">{user?.email ?? "—"}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-gray-500 w-28">Role</span>
                 <span className="text-gray-900 capitalize">
-                  {((user?.publicMetadata as Record<string, unknown>)?.role as string) || "Not assigned"}
+                  {user?.role ?? "Not assigned"}
                 </span>
               </div>
             </div>
