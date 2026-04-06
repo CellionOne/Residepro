@@ -133,6 +133,7 @@ router.get("/reports/investor-ownership", async (req, res): Promise<void> => {
         investorName: investorsTable.fullName,
         residenceName: residencesTable.name,
         bedSpacesOwned: ownershipRecordsTable.bedSpacesOwned,
+        bedsPerRoom: residencesTable.bedsPerRoom,
         purchaseDate: ownershipRecordsTable.purchaseDate,
         sourceType: ownershipRecordsTable.sourceType,
         status: ownershipRecordsTable.status,
@@ -147,7 +148,7 @@ router.get("/reports/investor-ownership", async (req, res): Promise<void> => {
         ...r,
         investorName: r.investorName || "",
         residenceName: r.residenceName || "",
-        roomEquivalentOwned: r.bedSpacesOwned / 6,
+        roomEquivalentOwned: r.bedSpacesOwned / (r.bedsPerRoom ?? 6),
       }))
     );
   } catch (err) {
@@ -349,7 +350,7 @@ router.get("/reports/room-equivalent", async (req, res): Promise<void> => {
         investorName: investorsTable.fullName,
         residenceName: residencesTable.name,
         bedSpacesOwned: ownershipRecordsTable.bedSpacesOwned,
-        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
+        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / COALESCE(${residencesTable.bedsPerRoom}, 6))`,
         ownershipSharePercent: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / NULLIF(${residencesTable.saleableBedSpaces}, 0))`,
         status: ownershipRecordsTable.status,
       })

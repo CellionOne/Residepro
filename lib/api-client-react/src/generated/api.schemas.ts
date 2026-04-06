@@ -1004,6 +1004,28 @@ export interface CreateRoleBody {
   permissions?: string[] | null;
 }
 
+export type CsvValidationResultPreviewItemStatus =
+  (typeof CsvValidationResultPreviewItemStatus)[keyof typeof CsvValidationResultPreviewItemStatus];
+
+export const CsvValidationResultPreviewItemStatus = {
+  ok: "ok",
+  error: "error",
+} as const;
+
+export type CsvValidationResultPreviewItem = {
+  row?: number;
+  status?: CsvValidationResultPreviewItemStatus;
+  message?: string | null;
+  [key: string]: unknown;
+};
+
+export interface CsvValidationResult {
+  totalRows: number;
+  previewRows: number;
+  errorCount: number;
+  preview: CsvValidationResultPreviewItem[];
+}
+
 export type ListRoomsParams = {
   /**
    * @nullable

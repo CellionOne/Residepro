@@ -38,6 +38,7 @@ import type {
   CreateRoomBody,
   CreateUserBody,
   CsvImportBody,
+  CsvValidationResult,
   DashboardSummary,
   ExpenseRecord,
   ExpenseReportRow,
@@ -3623,6 +3624,92 @@ export const useUpdateOccupancySnapshot = <
 };
 
 /**
+ * @summary Validate occupancy CSV before import (preview only, no commit)
+ */
+export const getValidateOccupancyCsvUrl = () => {
+  return `/api/occupancy/validate`;
+};
+
+export const validateOccupancyCsv = async (
+  csvImportBody: CsvImportBody,
+  options?: RequestInit,
+): Promise<CsvValidationResult> => {
+  return customFetch<CsvValidationResult>(getValidateOccupancyCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(csvImportBody),
+  });
+};
+
+export const getValidateOccupancyCsvMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateOccupancyCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateOccupancyCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  const mutationKey = ["validateOccupancyCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateOccupancyCsv>>,
+    { data: BodyType<CsvImportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return validateOccupancyCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ValidateOccupancyCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof validateOccupancyCsv>>
+>;
+export type ValidateOccupancyCsvMutationBody = BodyType<CsvImportBody>;
+export type ValidateOccupancyCsvMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Validate occupancy CSV before import (preview only, no commit)
+ */
+export const useValidateOccupancyCsv = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateOccupancyCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateOccupancyCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  return useMutation(getValidateOccupancyCsvMutationOptions(options));
+};
+
+/**
  * @summary Import occupancy data from CSV
  */
 export const getImportOccupancyCsvUrl = () => {
@@ -4136,6 +4223,92 @@ export const useDeleteRevenueRecord = <
   TContext
 > => {
   return useMutation(getDeleteRevenueRecordMutationOptions(options));
+};
+
+/**
+ * @summary Validate revenue CSV before import (preview only, no commit)
+ */
+export const getValidateRevenueCsvUrl = () => {
+  return `/api/revenue/validate`;
+};
+
+export const validateRevenueCsv = async (
+  csvImportBody: CsvImportBody,
+  options?: RequestInit,
+): Promise<CsvValidationResult> => {
+  return customFetch<CsvValidationResult>(getValidateRevenueCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(csvImportBody),
+  });
+};
+
+export const getValidateRevenueCsvMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateRevenueCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateRevenueCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  const mutationKey = ["validateRevenueCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateRevenueCsv>>,
+    { data: BodyType<CsvImportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return validateRevenueCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ValidateRevenueCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof validateRevenueCsv>>
+>;
+export type ValidateRevenueCsvMutationBody = BodyType<CsvImportBody>;
+export type ValidateRevenueCsvMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Validate revenue CSV before import (preview only, no commit)
+ */
+export const useValidateRevenueCsv = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateRevenueCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateRevenueCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  return useMutation(getValidateRevenueCsvMutationOptions(options));
 };
 
 /**
@@ -4663,6 +4836,92 @@ export const useApproveExpenseRecord = <
   TContext
 > => {
   return useMutation(getApproveExpenseRecordMutationOptions(options));
+};
+
+/**
+ * @summary Validate expenses CSV before import (preview only, no commit)
+ */
+export const getValidateExpensesCsvUrl = () => {
+  return `/api/expenses/validate`;
+};
+
+export const validateExpensesCsv = async (
+  csvImportBody: CsvImportBody,
+  options?: RequestInit,
+): Promise<CsvValidationResult> => {
+  return customFetch<CsvValidationResult>(getValidateExpensesCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(csvImportBody),
+  });
+};
+
+export const getValidateExpensesCsvMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateExpensesCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateExpensesCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  const mutationKey = ["validateExpensesCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateExpensesCsv>>,
+    { data: BodyType<CsvImportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return validateExpensesCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ValidateExpensesCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof validateExpensesCsv>>
+>;
+export type ValidateExpensesCsvMutationBody = BodyType<CsvImportBody>;
+export type ValidateExpensesCsvMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Validate expenses CSV before import (preview only, no commit)
+ */
+export const useValidateExpensesCsv = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateExpensesCsv>>,
+    TError,
+    { data: BodyType<CsvImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateExpensesCsv>>,
+  TError,
+  { data: BodyType<CsvImportBody> },
+  TContext
+> => {
+  return useMutation(getValidateExpensesCsvMutationOptions(options));
 };
 
 /**

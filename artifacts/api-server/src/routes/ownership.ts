@@ -21,10 +21,10 @@ const updateOwnershipSchema = insertOwnershipRecordSchema.partial();
 
 type OwnershipRow = typeof ownershipRecordsTable.$inferSelect;
 
-const formatOwnership = (r: OwnershipRow & { investorName?: string | null; residenceName?: string | null }) => ({
+const formatOwnership = (r: OwnershipRow & { investorName?: string | null; residenceName?: string | null; bedsPerRoom?: number | null }) => ({
   ...r,
   amount: r.amount ? parseFloat(r.amount) : null,
-  roomEquivalentOwned: r.bedSpacesOwned / 6,
+  roomEquivalentOwned: r.bedSpacesOwned / (r.bedsPerRoom ?? 6),
 });
 
 router.get("/ownership", async (req, res): Promise<void> => {
@@ -42,6 +42,7 @@ router.get("/ownership", async (req, res): Promise<void> => {
         investorName: investorsTable.fullName,
         residenceId: ownershipRecordsTable.residenceId,
         residenceName: residencesTable.name,
+        bedsPerRoom: residencesTable.bedsPerRoom,
         offeringId: ownershipRecordsTable.offeringId,
         bedSpacesOwned: ownershipRecordsTable.bedSpacesOwned,
         purchaseDate: ownershipRecordsTable.purchaseDate,

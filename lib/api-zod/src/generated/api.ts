@@ -928,6 +928,30 @@ export const UpdateOccupancySnapshotResponse = zod.object({
 });
 
 /**
+ * @summary Validate occupancy CSV before import (preview only, no commit)
+ */
+export const ValidateOccupancyCsvBody = zod.object({
+  residenceId: zod.number(),
+  periodId: zod.number().nullish(),
+  reportingPeriod: zod.string().nullish(),
+  csvData: zod.string(),
+  fileName: zod.string().nullish(),
+});
+
+export const ValidateOccupancyCsvResponse = zod.object({
+  totalRows: zod.number(),
+  previewRows: zod.number(),
+  errorCount: zod.number(),
+  preview: zod.array(
+    zod.object({
+      row: zod.number().optional(),
+      status: zod.enum(["ok", "error"]).optional(),
+      message: zod.string().nullish(),
+    }),
+  ),
+});
+
+/**
  * @summary Import occupancy data from CSV
  */
 export const ImportOccupancyCsvBody = zod.object({
@@ -1045,6 +1069,30 @@ export const UpdateRevenueRecordResponse = zod.object({
  */
 export const DeleteRevenueRecordParams = zod.object({
   id: zod.coerce.number(),
+});
+
+/**
+ * @summary Validate revenue CSV before import (preview only, no commit)
+ */
+export const ValidateRevenueCsvBody = zod.object({
+  residenceId: zod.number(),
+  periodId: zod.number().nullish(),
+  reportingPeriod: zod.string().nullish(),
+  csvData: zod.string(),
+  fileName: zod.string().nullish(),
+});
+
+export const ValidateRevenueCsvResponse = zod.object({
+  totalRows: zod.number(),
+  previewRows: zod.number(),
+  errorCount: zod.number(),
+  preview: zod.array(
+    zod.object({
+      row: zod.number().optional(),
+      status: zod.enum(["ok", "error"]).optional(),
+      message: zod.string().nullish(),
+    }),
+  ),
 });
 
 /**
@@ -1176,6 +1224,30 @@ export const ApproveExpenseRecordResponse = zod.object({
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Validate expenses CSV before import (preview only, no commit)
+ */
+export const ValidateExpensesCsvBody = zod.object({
+  residenceId: zod.number(),
+  periodId: zod.number().nullish(),
+  reportingPeriod: zod.string().nullish(),
+  csvData: zod.string(),
+  fileName: zod.string().nullish(),
+});
+
+export const ValidateExpensesCsvResponse = zod.object({
+  totalRows: zod.number(),
+  previewRows: zod.number(),
+  errorCount: zod.number(),
+  preview: zod.array(
+    zod.object({
+      row: zod.number().optional(),
+      status: zod.enum(["ok", "error"]).optional(),
+      message: zod.string().nullish(),
+    }),
+  ),
 });
 
 /**

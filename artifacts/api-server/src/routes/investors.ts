@@ -110,7 +110,8 @@ router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
         notes: ownershipRecordsTable.notes,
         createdAt: ownershipRecordsTable.createdAt,
         residenceName: residencesTable.name,
-        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
+        bedsPerRoom: residencesTable.bedsPerRoom,
+        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / COALESCE(${residencesTable.bedsPerRoom}, 6))`,
       })
       .from(ownershipRecordsTable)
       .leftJoin(residencesTable, eq(ownershipRecordsTable.residenceId, residencesTable.id))
@@ -123,13 +124,14 @@ router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
       .limit(5);
 
     const totalBeds = ownership.reduce((sum, o) => sum + o.bedSpacesOwned, 0);
+    const totalRoomEquiv = ownership.reduce((sum, o) => sum + Number(o.roomEquivalentOwned), 0);
     const residenceCount = new Set(ownership.map((o) => o.residenceId)).size;
 
     res.json({
       investorId: id,
       investorName: investor[0].fullName,
       totalBedSpacesOwned: totalBeds,
-      roomEquivalentOwned: totalBeds / 6,
+      roomEquivalentOwned: totalRoomEquiv,
       residenceCount,
       ownershipRecords: ownership,
       latestStatements: statements,

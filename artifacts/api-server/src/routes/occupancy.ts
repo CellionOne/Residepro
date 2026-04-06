@@ -95,6 +95,34 @@ router.patch("/occupancy/:id", async (req, res): Promise<void> => {
   }
 });
 
+router.post("/occupancy/validate", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, importSchema);
+  if (!body) return;
+  try {
+    const lines = body.csvData.split("\n").filter((l) => l.trim());
+    if (lines.length < 2) {
+      res.status(400).json({ error: "CSV must have at least one data row" });
+      return;
+    }
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    const preview: { row: number; period: string; occupied: number; vacant: number; status: "ok" | "error"; message?: string }[] = [];
+    let errorCount = 0;
+    for (let i = 1; i < Math.min(lines.length, 51); i++) {
+      const vals = lines[i].split(",");
+      const period = body.reportingPeriod || vals[headers.indexOf("reportingperiod")] || vals[headers.indexOf("period")]?.trim() || "";
+      const occupied = parseInt(vals[headers.indexOf("occupied")] || vals[headers.indexOf("occupiedcount")] || "0");
+      const vacant = parseInt(vals[headers.indexOf("vacant")] || vals[headers.indexOf("vacantcount")] || "0");
+      const hasError = !period || (isNaN(occupied) && isNaN(vacant));
+      if (hasError) errorCount++;
+      preview.push({ row: i, period, occupied: isNaN(occupied) ? 0 : occupied, vacant: isNaN(vacant) ? 0 : vacant, status: hasError ? "error" : "ok", message: hasError ? "Missing period or counts" : undefined });
+    }
+    res.json({ totalRows: lines.length - 1, previewRows: preview.length, errorCount, preview });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/occupancy/import", async (req, res): Promise<void> => {
   const body = validateBody(req, res, importSchema);
   if (!body) return;

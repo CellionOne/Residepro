@@ -99,6 +99,9 @@ router.post("/statements", async (req, res): Promise<void> => {
       return;
     }
 
+    const residenceRows = await db.select({ bedsPerRoom: residencesTable.bedsPerRoom }).from(residencesTable).where(eq(residencesTable.id, residenceId));
+    const bedsPerRoom = residenceRows[0]?.bedsPerRoom ?? 6;
+
     const [revResult, expResult] = await Promise.all([
       db
         .select({ total: sql<string>`coalesce(sum(amount), 0)` })
@@ -148,7 +151,7 @@ router.post("/statements", async (req, res): Promise<void> => {
           residenceId,
           periodId,
           bedSpacesOwned: o.bedSpacesOwned,
-          roomEquivalentOwned: (o.bedSpacesOwned / 6).toString(),
+          roomEquivalentOwned: (o.bedSpacesOwned / bedsPerRoom).toString(),
           ownershipSharePercent: sharePercent.toString(),
           occupancyRate: "0",
           grossRevenue: grossRevenue.toString(),

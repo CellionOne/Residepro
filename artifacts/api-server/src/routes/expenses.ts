@@ -151,6 +151,34 @@ router.post("/expenses/:id/approve", async (req, res): Promise<void> => {
   }
 });
 
+router.post("/expenses/validate", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, importSchema);
+  if (!body) return;
+  try {
+    const lines = body.csvData.split("\n").filter((l) => l.trim());
+    if (lines.length < 2) {
+      res.status(400).json({ error: "CSV must have at least one data row" });
+      return;
+    }
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    const preview: { row: number; category: string; amount: number; recordDate: string; status: "ok" | "error"; message?: string }[] = [];
+    let errorCount = 0;
+    for (let i = 1; i < Math.min(lines.length, 51); i++) {
+      const vals = lines[i].split(",");
+      const category = vals[headers.indexOf("category")]?.trim() || "";
+      const amount = parseFloat(vals[headers.indexOf("amount")]?.trim() || "");
+      const recordDate = vals[headers.indexOf("recorddate")]?.trim() || vals[headers.indexOf("date")]?.trim() || "";
+      const hasError = !category || isNaN(amount) || !recordDate;
+      if (hasError) errorCount++;
+      preview.push({ row: i, category, amount: isNaN(amount) ? 0 : amount, recordDate, status: hasError ? "error" : "ok", message: hasError ? "Missing or invalid category, amount, or date" : undefined });
+    }
+    res.json({ totalRows: lines.length - 1, previewRows: preview.length, errorCount, preview });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/expenses/import", async (req, res): Promise<void> => {
   const body = validateBody(req, res, importSchema);
   if (!body) return;

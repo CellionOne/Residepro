@@ -55,20 +55,22 @@ router.get("/investor/me/portfolio", async (req, res): Promise<void> => {
         sourceType: ownershipRecordsTable.sourceType,
         amount: ownershipRecordsTable.amount,
         status: ownershipRecordsTable.status,
-        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
+        bedsPerRoom: residencesTable.bedsPerRoom,
+        roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / COALESCE(${residencesTable.bedsPerRoom}, 6))`,
       })
       .from(ownershipRecordsTable)
       .leftJoin(residencesTable, eq(ownershipRecordsTable.residenceId, residencesTable.id))
       .where(eq(ownershipRecordsTable.investorId, investor.id));
 
     const totalBeds = ownership.reduce((s, o) => s + o.bedSpacesOwned, 0);
+    const totalRoomEquiv = ownership.reduce((s, o) => s + Number(o.roomEquivalentOwned), 0);
     const residenceCount = new Set(ownership.map((o) => o.residenceId)).size;
 
     res.json({
       investorId: investor.id,
       investorName: investor.fullName,
       totalBedSpacesOwned: totalBeds,
-      roomEquivalentOwned: totalBeds / 6,
+      roomEquivalentOwned: totalRoomEquiv,
       residenceCount,
       ownershipRecords: ownership.map((o) => ({
         ...o,
