@@ -203,11 +203,11 @@ router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
         });
       }
 
-      // 3. Create a notice for the investor
+      // 3. Create a notice targeted specifically to this investor
       await db.insert(noticesTable).values({
         title: "Your KYC Application Has Been Approved",
-        content: `Congratulations! Your investor registration (KYC) has been reviewed and approved. You now have full access to the investment marketplace and can begin exploring available investment opportunities.`,
-        targetRole: "investor",
+        content: `Congratulations, ${reg.fullName}! Your investor registration (KYC) has been reviewed and approved. You now have full access to the investment marketplace and can begin exploring available investment opportunities.`,
+        targetUserId: reg.replitUserId,
         status: "published",
         publishedAt: new Date().toISOString(),
       });

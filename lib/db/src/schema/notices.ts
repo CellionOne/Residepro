@@ -12,6 +12,7 @@ export const noticesTable = pgTable("notices", {
   title: text("title").notNull(),
   content: text("content").notNull(),
   targetRole: text("target_role"),
+  targetUserId: text("target_user_id"),
   status: text("status").notNull().default("draft"),
   publishedAt: text("published_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
