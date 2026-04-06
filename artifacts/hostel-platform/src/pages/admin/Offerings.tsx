@@ -19,8 +19,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Briefcase, Plus, Info } from "lucide-react";
+import { Briefcase, Plus, Info, BarChart2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import OfferingSimulator from "@/components/OfferingSimulator";
+
 const currency = formatCurrency;
 
 function statusVariant(s: string) {
@@ -69,6 +71,8 @@ export default function Offerings() {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<OfferingFormState>({ ...EMPTY });
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
+  const [simulatorOffering, setSimulatorOffering] = useState<Offering | null>(null);
 
   const qc = useQueryClient();
   const { data: offerings, isLoading } = useListOfferings();
@@ -116,7 +120,16 @@ export default function Offerings() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><Briefcase className="w-6 h-6" /><h1 className="text-2xl font-bold tracking-tight">Offerings</h1></div>
-          <Button onClick={openCreate} data-testid="add-offering"><Plus className="w-4 h-4 mr-2" />New Offering</Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => { setSimulatorOffering(null); setSimulatorOpen(true); }}
+              data-testid="open-simulator-blank"
+            >
+              <BarChart2 className="w-4 h-4 mr-2" />Simulate
+            </Button>
+            <Button onClick={openCreate} data-testid="add-offering"><Plus className="w-4 h-4 mr-2" />New Offering</Button>
+          </div>
         </div>
 
         <div className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700" data-testid="payment-plans-info">
@@ -157,7 +170,18 @@ export default function Offerings() {
                   <TableCell>{o.unitPricePlaceholder ? currency(o.unitPricePlaceholder) : "-"}</TableCell>
                   <TableCell>{o.openingDate || "-"}</TableCell>
                   <TableCell>
-                    <Button size="sm" variant="outline" onClick={() => openEdit(o)} data-testid={`edit-offering-${o.id}`}>Edit</Button>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => { setSimulatorOffering(o); setSimulatorOpen(true); }}
+                        title="Open financial simulator"
+                        data-testid={`simulate-offering-${o.id}`}
+                      >
+                        <BarChart2 className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => openEdit(o)} data-testid={`edit-offering-${o.id}`}>Edit</Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -222,6 +246,12 @@ export default function Offerings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <OfferingSimulator
+        open={simulatorOpen}
+        onClose={() => setSimulatorOpen(false)}
+        offering={simulatorOffering}
+      />
     </AdminLayout>
   );
 }
