@@ -159,7 +159,7 @@ router.get("/reports/revenue", async (req, res): Promise<void> => {
   try {
     const conditions = [];
     if (query.residenceId) conditions.push(eq(revenueRecordsTable.residenceId, query.residenceId));
-    if (query.periodId) conditions.push(eq(revenueRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
+    if (query.periodId) conditions.push(sql`${revenueRecordsTable.periodId} = ${query.periodId}`);
 
     const rows = await db
       .select({
@@ -196,7 +196,7 @@ router.get("/reports/expense", async (req, res): Promise<void> => {
   try {
     const conditions = [];
     if (query.residenceId) conditions.push(eq(expenseRecordsTable.residenceId, query.residenceId));
-    if (query.periodId) conditions.push(eq(expenseRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
+    if (query.periodId) conditions.push(sql`${expenseRecordsTable.periodId} = ${query.periodId}`);
 
     const rows = await db
       .select({

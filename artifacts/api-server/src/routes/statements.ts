@@ -190,6 +190,18 @@ router.get("/statements/:id", async (req, res): Promise<void> => {
   }
 });
 
+router.delete("/statements/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    await db.delete(investorStatementsTable).where(eq(investorStatementsTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.patch("/statements/:id", async (req, res): Promise<void> => {
   const id = validateIntParam(req, res, "id");
   if (!id) return;

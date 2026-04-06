@@ -74,6 +74,18 @@ router.patch("/investors/:id", async (req, res): Promise<void> => {
   }
 });
 
+router.delete("/investors/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    await db.delete(investorsTable).where(eq(investorsTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
   const id = validateIntParam(req, res, "id");
   if (!id) return;

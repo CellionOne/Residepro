@@ -164,6 +164,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
           <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/login"><Redirect to="/sign-in" /></Route>
 
           <Route path="/dashboard">
             <RoleGuard component={Dashboard} allowedRoles={AUDITOR_ROLES} />

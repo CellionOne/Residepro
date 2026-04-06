@@ -7,7 +7,7 @@ import {
   importBatchesTable,
   insertRevenueRecordSchema,
 } from "@workspace/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
@@ -35,7 +35,7 @@ router.get("/revenue", async (req, res): Promise<void> => {
   try {
     const conditions = [];
     if (query.residenceId) conditions.push(eq(revenueRecordsTable.residenceId, query.residenceId));
-    if (query.periodId) conditions.push(eq(revenueRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
+    if (query.periodId) conditions.push(sql`${revenueRecordsTable.periodId} = ${query.periodId}`);
     if (query.status) conditions.push(eq(revenueRecordsTable.status, query.status));
 
     const rows = await db

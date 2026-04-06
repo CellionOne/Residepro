@@ -1,6 +1,15 @@
 import { Router, type IRouter } from "express";
-import { requireAuth } from "../middlewares/authMiddleware";
+import {
+  requireAuth,
+  requireRoles,
+  ROLES,
+  ADMIN_ROLES,
+  FINANCE_ROLES,
+  ALL_STAFF_ROLES,
+  ALL_ROLES,
+} from "../middlewares/authMiddleware";
 import healthRouter from "./health";
+import authRouter from "./auth";
 import dashboardRouter from "./dashboard";
 import residencesRouter from "./residences";
 import floorsRouter from "./floors";
@@ -24,21 +33,35 @@ router.use(healthRouter);
 
 router.use(requireAuth);
 
-router.use(dashboardRouter);
-router.use(residencesRouter);
-router.use(floorsRouter);
-router.use(roomsRouter);
-router.use(bedSpacesRouter);
-router.use(investorsRouter);
-router.use(offeringsRouter);
-router.use(ownershipRouter);
-router.use(occupancyRouter);
-router.use(revenueRouter);
-router.use(expensesRouter);
-router.use(periodsRouter);
-router.use(statementsRouter);
-router.use(noticesRouter);
-router.use(auditRouter);
-router.use(reportsRouter);
+router.use(authRouter);
+
+router.use(requireRoles(...ALL_STAFF_ROLES), dashboardRouter);
+router.use(requireRoles(...ADMIN_ROLES), residencesRouter);
+router.use(requireRoles(...ADMIN_ROLES), floorsRouter);
+router.use(requireRoles(...ADMIN_ROLES), roomsRouter);
+router.use(requireRoles(...ADMIN_ROLES), bedSpacesRouter);
+router.use(requireRoles(...ADMIN_ROLES), investorsRouter);
+router.use(requireRoles(...ADMIN_ROLES), offeringsRouter);
+router.use(requireRoles(...ADMIN_ROLES), ownershipRouter);
+router.use(requireRoles(...ADMIN_ROLES), occupancyRouter);
+router.use(
+  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
+  revenueRouter
+);
+router.use(
+  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER, ROLES.PROPERTY_MANAGER),
+  expensesRouter
+);
+router.use(
+  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
+  periodsRouter
+);
+router.use(
+  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
+  statementsRouter
+);
+router.use(requireRoles(...ADMIN_ROLES), noticesRouter);
+router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR), auditRouter);
+router.use(requireRoles(...ALL_STAFF_ROLES), reportsRouter);
 
 export default router;

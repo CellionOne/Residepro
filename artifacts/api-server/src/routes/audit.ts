@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import { auditLogsTable } from "@workspace/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { validateQuery } from "../lib/validate";
 
 const router = Router();
@@ -19,7 +19,7 @@ router.get("/audit", async (req, res): Promise<void> => {
   try {
     const conditions = [];
     if (query.entityType) conditions.push(eq(auditLogsTable.entityType, query.entityType));
-    if (query.userId) conditions.push(eq(auditLogsTable.userId as Parameters<typeof eq>[0], query.userId));
+    if (query.userId) conditions.push(sql`${auditLogsTable.userId} = ${query.userId}`);
 
     const rows = await db
       .select()

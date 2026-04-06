@@ -98,4 +98,16 @@ router.patch("/offerings/:id", async (req, res): Promise<void> => {
   }
 });
 
+router.delete("/offerings/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    await db.delete(offeringsTable).where(eq(offeringsTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;

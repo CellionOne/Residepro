@@ -4,7 +4,7 @@
  * Uses @clerk/express to verify JWT tokens on protected routes.
  * getAuth(req) returns auth state including userId and session claims.
  *
- * Roles are stored as Clerk session claims under `metadata.role`.
+ * Roles are stored as Clerk public_metadata: `{ role: string }`.
  * Supported roles: super_admin, university_admin, property_manager,
  *                  finance_officer, investor, auditor
  */
@@ -15,6 +15,20 @@ import { getAuth } from "@clerk/express";
 export interface AuthenticatedUser {
   userId: string;
   role: string | null;
+}
+
+function extractRole(req: Parameters<RequestHandler>[0]): string | null {
+  const auth = getAuth(req);
+  const claims = auth.sessionClaims;
+  if (!claims) return null;
+
+  const metadata =
+    (claims["public_metadata"] as Record<string, unknown> | undefined) ??
+    (claims["metadata"] as Record<string, unknown> | undefined) ??
+    {};
+
+  const role = metadata["role"];
+  return typeof role === "string" ? role : null;
 }
 
 /**
@@ -32,8 +46,9 @@ export const requireAuth: RequestHandler = (req, res, next) => {
 
 /**
  * requireRoles — verifies authenticated user has one of the allowed roles.
- * Role is read from Clerk session public metadata claim `role`.
- * Falls back to "super_admin" for development (when no role set).
+ * Role is read from Clerk session public_metadata claim `role`.
+ * In development (NODE_ENV=development), if no role is set on the token,
+ * access is granted to mirror local dev workflow.
  *
  * @param roles - allowed roles array
  */
@@ -44,23 +59,22 @@ export function requireRoles(...roles: string[]): RequestHandler {
       res.status(401).json({ error: "Unauthorized: authentication required" });
       return;
     }
-    const role =
-      (auth.sessionClaims?.metadata as any)?.role ??
-      (auth.sessionClaims?.["public_metadata"] as any)?.role ??
-      null;
+
+    const role = extractRole(req);
 
     if (process.env.NODE_ENV === "development" && !role) {
       next();
       return;
     }
 
-    if (!roles.includes(role)) {
-      res.status(403).json({
-        error: `Forbidden: requires one of roles [${roles.join(", ")}]`,
-      });
+    if (role && roles.includes(role)) {
+      next();
       return;
     }
-    next();
+
+    res.status(403).json({
+      error: `Forbidden: requires one of roles [${roles.join(", ")}]`,
+    });
   };
 }
 
@@ -82,7 +96,12 @@ export const ADMIN_ROLES = [
   ROLES.FINANCE_OFFICER,
 ];
 
-export const ALL_STAFF_ROLES = [
-  ...ADMIN_ROLES,
-  ROLES.AUDITOR,
+export const FINANCE_ROLES = [
+  ROLES.SUPER_ADMIN,
+  ROLES.UNIVERSITY_ADMIN,
+  ROLES.FINANCE_OFFICER,
 ];
+
+export const ALL_STAFF_ROLES = [...ADMIN_ROLES, ROLES.AUDITOR];
+
+export const ALL_ROLES = [...ALL_STAFF_ROLES, ROLES.INVESTOR];

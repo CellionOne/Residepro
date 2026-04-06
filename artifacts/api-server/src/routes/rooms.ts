@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import { roomsTable, insertRoomSchema } from "@workspace/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
@@ -21,7 +21,7 @@ router.get("/rooms", async (req, res): Promise<void> => {
   try {
     const conditions = [];
     if (query.residenceId) conditions.push(eq(roomsTable.residenceId, query.residenceId));
-    if (query.floorId) conditions.push(eq(roomsTable.floorId as Parameters<typeof eq>[0], query.floorId));
+    if (query.floorId) conditions.push(sql`${roomsTable.floorId} = ${query.floorId}`);
     if (query.status) conditions.push(eq(roomsTable.status, query.status));
 
     let q = db.select().from(roomsTable).$dynamic();

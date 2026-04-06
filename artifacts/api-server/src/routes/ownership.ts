@@ -19,10 +19,12 @@ const ownershipQuerySchema = z.object({
 
 const updateOwnershipSchema = insertOwnershipRecordSchema.partial();
 
-const formatOwnership = (r: Record<string, unknown>) => ({
+type OwnershipRow = typeof ownershipRecordsTable.$inferSelect;
+
+const formatOwnership = (r: OwnershipRow & { investorName?: string | null; residenceName?: string | null }) => ({
   ...r,
-  amount: r.amount ? parseFloat(r.amount as string) : null,
-  roomEquivalentOwned: (r.bedSpacesOwned as number) / 6,
+  amount: r.amount ? parseFloat(r.amount) : null,
+  roomEquivalentOwned: r.bedSpacesOwned / 6,
 });
 
 router.get("/ownership", async (req, res): Promise<void> => {
@@ -86,6 +88,18 @@ router.get("/ownership/:id", async (req, res): Promise<void> => {
       return;
     }
     res.json(formatOwnership(rows[0]));
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/ownership/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  try {
+    await db.delete(ownershipRecordsTable).where(eq(ownershipRecordsTable.id, id));
+    res.status(204).send();
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
