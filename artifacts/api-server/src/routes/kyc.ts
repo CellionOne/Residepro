@@ -13,6 +13,8 @@ import { db } from "@workspace/db";
 import {
   investorRegistrationsTable,
   investorsTable,
+  usersTable,
+  noticesTable,
   insertInvestorRegistrationSchema,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -27,7 +29,7 @@ const submitRegistrationSchema = insertInvestorRegistrationSchema.extend({
 
 const reviewSchema = z.object({
   action: z.enum(["approve", "reject"]),
-  reviewNotes: z.string().optional(),
+  kycNotes: z.string().optional(),
 });
 
 // ─── Investor self-service endpoints ─────────────────────────────────────────
@@ -43,18 +45,18 @@ router.post("/investor/register", async (req, res): Promise<void> => {
 
   try {
     const existing = await db
-      .select({ id: investorRegistrationsTable.id, status: investorRegistrationsTable.status })
+      .select({ id: investorRegistrationsTable.id, kycStatus: investorRegistrationsTable.kycStatus })
       .from(investorRegistrationsTable)
       .where(eq(investorRegistrationsTable.replitUserId, req.user.id))
       .limit(1);
 
     if (existing.length > 0) {
-      if (existing[0].status === "pending") {
+      if (existing[0].kycStatus === "pending") {
         res.status(409).json({ error: "You already have a pending registration application." });
         return;
       }
-      if (existing[0].status === "approved") {
-        res.status(409).json({ error: "Your registration has already been approved." });
+      if (existing[0].kycStatus === "verified") {
+        res.status(409).json({ error: "Your registration has already been verified and approved." });
         return;
       }
       // rejected — allow resubmission by updating
@@ -63,10 +65,10 @@ router.post("/investor/register", async (req, res): Promise<void> => {
         .set({
           ...body,
           replitUserId: req.user.id,
-          status: "pending",
+          kycStatus: "pending",
           reviewedBy: null,
           reviewedAt: null,
-          reviewNotes: null,
+          kycNotes: null,
           updatedAt: new Date(),
         })
         .where(eq(investorRegistrationsTable.id, existing[0].id))
@@ -120,7 +122,7 @@ router.get("/investor/me/registration", async (req, res): Promise<void> => {
 
 router.get("/kyc/applications", async (req, res): Promise<void> => {
   try {
-    const status = req.query.status as string | undefined;
+    const kycStatus = req.query.status as string | undefined;
 
     let query = db
       .select()
@@ -128,8 +130,8 @@ router.get("/kyc/applications", async (req, res): Promise<void> => {
       .orderBy(desc(investorRegistrationsTable.createdAt))
       .$dynamic();
 
-    if (status) {
-      query = query.where(eq(investorRegistrationsTable.status, status));
+    if (kycStatus) {
+      query = query.where(eq(investorRegistrationsTable.kycStatus, kycStatus));
     }
 
     const rows = await query;
@@ -160,23 +162,28 @@ router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
     }
 
     const reg = existing[0];
-
-    const newStatus = body.action === "approve" ? "approved" : "rejected";
+    const newStatus = body.action === "approve" ? "verified" : "rejected";
 
     const updated = await db
       .update(investorRegistrationsTable)
       .set({
-        status: newStatus,
+        kycStatus: newStatus,
         reviewedBy: req.user?.id ?? null,
         reviewedAt: new Date(),
-        reviewNotes: body.reviewNotes ?? null,
+        kycNotes: body.kycNotes ?? null,
         updatedAt: new Date(),
       })
       .where(eq(investorRegistrationsTable.id, id))
       .returning();
 
-    // If approved, auto-create an investor record if one does not exist
     if (body.action === "approve") {
+      // 1. Ensure the user row has role = 'investor'
+      await db
+        .update(usersTable)
+        .set({ role: "investor", updatedAt: new Date() })
+        .where(eq(usersTable.replitUserId, reg.replitUserId));
+
+      // 2. Auto-create investor record if one does not exist
       const existingInvestor = await db
         .select({ id: investorsTable.id })
         .from(investorsTable)
@@ -195,6 +202,15 @@ router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
           isTrinityMember: false,
         });
       }
+
+      // 3. Create a notice for the investor
+      await db.insert(noticesTable).values({
+        title: "Your KYC Application Has Been Approved",
+        content: `Congratulations! Your investor registration (KYC) has been reviewed and approved. You now have full access to the investment marketplace and can begin exploring available investment opportunities.`,
+        targetRole: "investor",
+        status: "published",
+        publishedAt: new Date().toISOString(),
+      });
     }
 
     res.json(updated[0]);

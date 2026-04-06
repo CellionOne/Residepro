@@ -4581,32 +4581,29 @@ components:
         email:
           type: string
         phone:
-          type: string
-          nullable: true
+          type: ["string", "null"]
         address:
-          type: string
-          nullable: true
+          type: ["string", "null"]
         investorType:
           type: string
         organisationName:
-          type: string
-          nullable: true
+          type: ["string", "null"]
+        nin:
+          type: ["string", "null"]
+          description: National Identification Number
         idDocumentType:
           type: string
         idDocumentPath:
           type: string
-        status:
+        kycStatus:
           type: string
-          enum: [pending, approved, rejected]
+          enum: [pending, verified, rejected]
         reviewedBy:
-          type: string
-          nullable: true
+          type: ["string", "null"]
         reviewedAt:
-          type: string
-          nullable: true
-        reviewNotes:
-          type: string
-          nullable: true
+          type: ["string", "null"]
+        kycNotes:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -4619,7 +4616,7 @@ components:
         - investorType
         - idDocumentType
         - idDocumentPath
-        - status
+        - kycStatus
         - createdAt
         - updatedAt
 
@@ -4642,6 +4639,10 @@ components:
         organisationName:
           type: string
           nullable: true
+        nin:
+          type: string
+          nullable: true
+          description: National Identification Number
         idDocumentType:
           type: string
           enum: [national_id, passport, drivers_license, voters_card]
@@ -4660,7 +4661,7 @@ components:
         action:
           type: string
           enum: [approve, reject]
-        reviewNotes:
+        kycNotes:
           type: string
           nullable: true
       required:

@@ -16,7 +16,7 @@ const ID_TYPES = [
 ] as const;
 
 function StatusScreen({ reg }: { reg: InvestorRegistration }) {
-  if (reg.status === "pending") {
+  if (reg.kycStatus === "pending") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-card border rounded-2xl p-8 text-center space-y-4">
@@ -41,7 +41,7 @@ function StatusScreen({ reg }: { reg: InvestorRegistration }) {
     );
   }
 
-  if (reg.status === "approved") {
+  if (reg.kycStatus === "verified") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-card border rounded-2xl p-8 text-center space-y-4">
@@ -73,7 +73,7 @@ function StatusScreen({ reg }: { reg: InvestorRegistration }) {
         <h2 className="text-xl font-semibold">Application Rejected</h2>
         <p className="text-muted-foreground text-sm">
           Your application was not approved.
-          {reg.reviewNotes ? ` Reason: ${reg.reviewNotes}` : " Please re-submit with correct documents."}
+          {reg.kycNotes ? ` Reason: ${reg.kycNotes}` : " Please re-submit with correct documents."}
         </p>
         <Button variant="outline" onClick={() => window.location.reload()} className="w-full">
           Re-submit Application
@@ -90,6 +90,7 @@ interface FormState {
   address: string;
   investorType: "individual" | "corporate";
   organisationName: string;
+  nin: string;
   idDocumentType: "national_id" | "passport" | "drivers_license" | "voters_card";
   idDocumentPath: string;
 }
@@ -101,6 +102,7 @@ const INITIAL_FORM: FormState = {
   address: "",
   investorType: "individual",
   organisationName: "",
+  nin: "",
   idDocumentType: "national_id",
   idDocumentPath: "",
 };
@@ -135,7 +137,7 @@ export default function InvestorRegister() {
     );
   }
 
-  if (existingReg && existingReg.status !== "rejected") {
+  if (existingReg && existingReg.kycStatus !== "rejected") {
     return <StatusScreen reg={existingReg} />;
   }
 
@@ -205,6 +207,7 @@ export default function InvestorRegister() {
           address: form.address || undefined,
           investorType: form.investorType,
           organisationName: form.organisationName || undefined,
+          nin: form.nin || undefined,
           idDocumentType: form.idDocumentType,
           idDocumentPath: form.idDocumentPath,
         },
@@ -296,6 +299,10 @@ export default function InvestorRegister() {
                 <h2 className="text-lg font-semibold">Identity Verification</h2>
                 <p className="text-sm text-muted-foreground">Upload a clear photo or scan of a valid government-issued ID.</p>
 
+                <Field label="National Identification Number (NIN)">
+                  <Input value={form.nin} onChange={e => set("nin", e.target.value)} placeholder="e.g. 12345678901" maxLength={20} />
+                </Field>
+
                 <Field label="ID Document Type *">
                   <select
                     className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -359,6 +366,7 @@ export default function InvestorRegister() {
                   {form.address && <Row label="Address" value={form.address} />}
                   <Row label="Investor Type" value={form.investorType === "individual" ? "Individual" : "Corporate"} />
                   {form.organisationName && <Row label="Organisation" value={form.organisationName} />}
+                  {form.nin && <Row label="NIN" value={form.nin} />}
                   <Row label="ID Type" value={ID_TYPES.find(t => t.value === form.idDocumentType)?.label ?? ""} />
                   <Row label="ID Document" value={uploadFileName || "Uploaded"} />
                 </div>

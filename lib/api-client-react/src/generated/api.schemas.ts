@@ -1154,12 +1154,12 @@ export interface CsvValidationResult {
   preview: CsvValidationResultPreviewItem[];
 }
 
-export type InvestorRegistrationStatus =
-  (typeof InvestorRegistrationStatus)[keyof typeof InvestorRegistrationStatus];
+export type InvestorRegistrationKycStatus =
+  (typeof InvestorRegistrationKycStatus)[keyof typeof InvestorRegistrationKycStatus];
 
-export const InvestorRegistrationStatus = {
+export const InvestorRegistrationKycStatus = {
   pending: "pending",
-  approved: "approved",
+  verified: "verified",
   rejected: "rejected",
 } as const;
 
@@ -1168,16 +1168,27 @@ export interface InvestorRegistration {
   replitUserId: string;
   fullName: string;
   email: string;
+  /** @nullable */
   phone?: string | null;
+  /** @nullable */
   address?: string | null;
   investorType: string;
+  /** @nullable */
   organisationName?: string | null;
+  /**
+   * National Identification Number
+   * @nullable
+   */
+  nin?: string | null;
   idDocumentType: string;
   idDocumentPath: string;
-  status: InvestorRegistrationStatus;
+  kycStatus: InvestorRegistrationKycStatus;
+  /** @nullable */
   reviewedBy?: string | null;
+  /** @nullable */
   reviewedAt?: string | null;
-  reviewNotes?: string | null;
+  /** @nullable */
+  kycNotes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1207,6 +1218,8 @@ export interface SubmitInvestorRegistrationBody {
   address?: string | null;
   investorType: SubmitInvestorRegistrationBodyInvestorType;
   organisationName?: string | null;
+  /** National Identification Number */
+  nin?: string | null;
   idDocumentType: SubmitInvestorRegistrationBodyIdDocumentType;
   idDocumentPath: string;
 }
@@ -1221,7 +1234,7 @@ export const ReviewKycApplicationBodyAction = {
 
 export interface ReviewKycApplicationBody {
   action: ReviewKycApplicationBodyAction;
-  reviewNotes?: string | null;
+  kycNotes?: string | null;
 }
 
 export interface RequestUploadUrlBody {

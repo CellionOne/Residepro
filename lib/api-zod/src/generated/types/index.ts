@@ -67,7 +67,7 @@ export * from "./investorOccupancyRow";
 export * from "./investorOwnershipRow";
 export * from "./investorPortfolio";
 export * from "./investorRegistration";
-export * from "./investorRegistrationStatus";
+export * from "./investorRegistrationKycStatus";
 export * from "./investorStatement";
 export * from "./investorStatementReportRow";
 export * from "./listAuditLogsParams";

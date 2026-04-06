@@ -9,5 +9,5 @@ import type { ReviewKycApplicationBodyAction } from "./reviewKycApplicationBodyA
 
 export interface ReviewKycApplicationBody {
   action: ReviewKycApplicationBodyAction;
-  reviewNotes?: string | null;
+  kycNotes?: string | null;
 }

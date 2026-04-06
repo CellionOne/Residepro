@@ -15,6 +15,8 @@ export interface SubmitInvestorRegistrationBody {
   address?: string | null;
   investorType: SubmitInvestorRegistrationBodyInvestorType;
   organisationName?: string | null;
+  /** National Identification Number */
+  nin?: string | null;
   idDocumentType: SubmitInvestorRegistrationBodyIdDocumentType;
   idDocumentPath: string;
 }

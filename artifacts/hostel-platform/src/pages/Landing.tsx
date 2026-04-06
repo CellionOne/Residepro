@@ -40,12 +40,20 @@ export default function Landing() {
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10">
             The financial and operational intelligence layer for bed-space investments, occupancy tracking, and investor reporting.
           </p>
-          <button
-            onClick={login}
-            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
-          >
-            Access Dashboard
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={login}
+              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+            >
+              Access Dashboard
+            </button>
+            <a
+              href="/investor/register"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-primary px-8 text-sm font-medium text-primary bg-transparent shadow transition-colors hover:bg-primary/10"
+            >
+              Register as Investor
+            </a>
+          </div>
         </section>
 
         <section className="bg-muted/50 border-y py-14 px-6">

@@ -16,22 +16,23 @@ export const investorRegistrationsTable = pgTable("investor_registrations", {
   address: text("address"),
   investorType: text("investor_type").notNull().default("individual"),
   organisationName: text("organisation_name"),
+  nin: text("nin"),
   idDocumentType: text("id_document_type").notNull(),
   idDocumentPath: text("id_document_path").notNull(),
-  status: text("status").notNull().default("pending"),
+  kycStatus: text("kyc_status").notNull().default("pending"),
   reviewedBy: text("reviewed_by"),
   reviewedAt: timestamp("reviewed_at"),
-  reviewNotes: text("review_notes"),
+  kycNotes: text("kyc_notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const insertInvestorRegistrationSchema = createInsertSchema(investorRegistrationsTable).omit({
   id: true,
-  status: true,
+  kycStatus: true,
   reviewedBy: true,
   reviewedAt: true,
-  reviewNotes: true,
+  kycNotes: true,
   createdAt: true,
   updatedAt: true,
 });

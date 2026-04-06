@@ -2326,6 +2326,7 @@ export const SubmitInvestorRegistrationBody = zod.object({
   address: zod.string().nullish(),
   investorType: zod.enum(["individual", "corporate"]),
   organisationName: zod.string().nullish(),
+  nin: zod.string().nullish().describe("National Identification Number"),
   idDocumentType: zod.enum([
     "national_id",
     "passport",
@@ -2347,12 +2348,13 @@ export const GetMyRegistrationResponse = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
+  nin: zod.string().nullish().describe("National Identification Number"),
   idDocumentType: zod.string(),
   idDocumentPath: zod.string(),
-  status: zod.enum(["pending", "approved", "rejected"]),
+  kycStatus: zod.enum(["pending", "verified", "rejected"]),
   reviewedBy: zod.string().nullish(),
   reviewedAt: zod.string().nullish(),
-  reviewNotes: zod.string().nullish(),
+  kycNotes: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -2373,12 +2375,13 @@ export const ListKycApplicationsResponseItem = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
+  nin: zod.string().nullish().describe("National Identification Number"),
   idDocumentType: zod.string(),
   idDocumentPath: zod.string(),
-  status: zod.enum(["pending", "approved", "rejected"]),
+  kycStatus: zod.enum(["pending", "verified", "rejected"]),
   reviewedBy: zod.string().nullish(),
   reviewedAt: zod.string().nullish(),
-  reviewNotes: zod.string().nullish(),
+  kycNotes: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -2395,7 +2398,7 @@ export const ReviewKycApplicationParams = zod.object({
 
 export const ReviewKycApplicationBody = zod.object({
   action: zod.enum(["approve", "reject"]),
-  reviewNotes: zod.string().nullish(),
+  kycNotes: zod.string().nullish(),
 });
 
 export const ReviewKycApplicationResponse = zod.object({
@@ -2407,12 +2410,13 @@ export const ReviewKycApplicationResponse = zod.object({
   address: zod.string().nullish(),
   investorType: zod.string(),
   organisationName: zod.string().nullish(),
+  nin: zod.string().nullish().describe("National Identification Number"),
   idDocumentType: zod.string(),
   idDocumentPath: zod.string(),
-  status: zod.enum(["pending", "approved", "rejected"]),
+  kycStatus: zod.enum(["pending", "verified", "rejected"]),
   reviewedBy: zod.string().nullish(),
   reviewedAt: zod.string().nullish(),
-  reviewNotes: zod.string().nullish(),
+  kycNotes: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });

@@ -5,23 +5,34 @@
  * Hostel Investment Platform API
  * OpenAPI spec version: 0.1.0
  */
-import type { InvestorRegistrationStatus } from "./investorRegistrationStatus";
+import type { InvestorRegistrationKycStatus } from "./investorRegistrationKycStatus";
 
 export interface InvestorRegistration {
   id: number;
   replitUserId: string;
   fullName: string;
   email: string;
+  /** @nullable */
   phone?: string | null;
+  /** @nullable */
   address?: string | null;
   investorType: string;
+  /** @nullable */
   organisationName?: string | null;
+  /**
+   * National Identification Number
+   * @nullable
+   */
+  nin?: string | null;
   idDocumentType: string;
   idDocumentPath: string;
-  status: InvestorRegistrationStatus;
+  kycStatus: InvestorRegistrationKycStatus;
+  /** @nullable */
   reviewedBy?: string | null;
+  /** @nullable */
   reviewedAt?: string | null;
-  reviewNotes?: string | null;
+  /** @nullable */
+  kycNotes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
