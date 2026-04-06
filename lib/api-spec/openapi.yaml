@@ -1657,6 +1657,170 @@ paths:
                 items:
                   $ref: "#/components/schemas/AuditLogRow"
 
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /settings:
+    get:
+      operationId: listSettings
+      tags: [settings]
+      summary: List system settings
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SystemSetting"
+
+  /settings/{key}:
+    put:
+      operationId: upsertSetting
+      tags: [settings]
+      summary: Create or update a system setting
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertSettingBody"
+      responses:
+        "200":
+          description: Updated setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSetting"
+        "201":
+          description: Created setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSetting"
+    delete:
+      operationId: deleteSetting
+      tags: [settings]
+      summary: Delete a system setting
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
   /auth/me:
     get:
       operationId: getAuthMe
@@ -2862,12 +3026,8 @@ components:
     ApproveExpenseBody:
       type: object
       properties:
-        approvedBy:
-          type: string
         notes:
           type: ["string", "null"]
-      required:
-        - approvedBy
 
     # ─── FINANCIAL PERIOD SCHEMAS ─────────────────────────────────────────────
     FinancialPeriod:
@@ -3498,3 +3658,121 @@ components:
         - occupiedCount
         - vacantCount
         - occupancyRate
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkUserId:
+          type: string
+          nullable: true
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+        universityId:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        lastLoginAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - email
+        - fullName
+        - role
+        - isActive
+
+    CreateUserBody:
+      type: object
+      properties:
+        clerkUserId:
+          type: string
+          nullable: true
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+        universityId:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        lastLoginAt:
+          type: string
+          nullable: true
+      required:
+        - email
+        - fullName
+        - role
+
+    UpdateUserBody:
+      type: object
+      properties:
+        clerkUserId:
+          type: string
+          nullable: true
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+        universityId:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        lastLoginAt:
+          type: string
+          nullable: true
+
+    SystemSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        value:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        category:
+          type: string
+        updatedBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - key
+        - category
+
+    UpsertSettingBody:
+      type: object
+      properties:
+        value:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        category:
+          type: string

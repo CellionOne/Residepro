@@ -113,6 +113,8 @@ router.get("/periods/:id/summary", async (req, res): Promise<void> => {
         residenceId: financialPeriodsTable.residenceId,
         residenceName: residencesTable.name,
         periodLabel: financialPeriodsTable.periodLabel,
+        startDate: financialPeriodsTable.startDate,
+        endDate: financialPeriodsTable.endDate,
       })
       .from(financialPeriodsTable)
       .leftJoin(residencesTable, eq(financialPeriodsTable.residenceId, residencesTable.id))
@@ -144,7 +146,12 @@ router.get("/periods/:id/summary", async (req, res): Promise<void> => {
         vacant: sql<number>`coalesce(sum(vacant_count), 0)::int`,
       })
       .from(occupancySnapshotsTable)
-      .where(eq(occupancySnapshotsTable.residenceId, p.residenceId));
+      .where(
+        and(
+          eq(occupancySnapshotsTable.residenceId, p.residenceId),
+          eq(occupancySnapshotsTable.reportingPeriod, p.periodLabel),
+        )
+      );
 
     const occupied = occResult[0].occupied;
     const total = occupied + occResult[0].vacant;

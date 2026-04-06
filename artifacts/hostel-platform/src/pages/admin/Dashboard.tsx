@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import AdminLayout from "@/components/layout/AdminLayout";
 
 export function Dashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetDashboardSummary();
@@ -15,6 +16,7 @@ export function Dashboard() {
   }
 
   return (
+    <AdminLayout>
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
       
@@ -92,6 +94,7 @@ export function Dashboard() {
         </CardContent>
       </Card>
     </div>
+    </AdminLayout>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useUser } from "@clerk/react";
 import { useGetMyPortfolio, useGetMyStatements, useGetMyOccupancy } from "@workspace/api-client-react";
 import type { InvestorPortfolio, InvestorStatement, InvestorOccupancyRow } from "@workspace/api-client-react";
-import AdminLayout from "@/components/layout/AdminLayout";
+import InvestorLayout from "@/components/layout/InvestorLayout";
 
 function fmtGhs(n: number): string {
   return `GHS ${n.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -136,7 +136,7 @@ export default function InvestorDashboard() {
   const { data: occupancy } = useGetMyOccupancy();
 
   return (
-    <AdminLayout>
+    <InvestorLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Investor Portal</h1>
@@ -197,6 +197,6 @@ export default function InvestorDashboard() {
           )}
         </div>
       </div>
-    </AdminLayout>
+    </InvestorLayout>
   );
 }

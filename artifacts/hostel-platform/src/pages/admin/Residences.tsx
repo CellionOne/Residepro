@@ -3,6 +3,7 @@ import {
   useListResidences, useCreateResidence, useUpdateResidence, useDeleteResidence, useGenerateResidenceInventory,
 } from "@workspace/api-client-react";
 import type { CreateResidenceBody, UpdateResidenceBody } from "@workspace/api-client-react";
+import AdminLayout from "@/components/layout/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -90,6 +91,7 @@ export function Residences() {
   if (isLoading) return <Skeleton className="w-full h-[400px]" />;
 
   return (
+    <AdminLayout>
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight">Residences</h1>
@@ -180,6 +182,7 @@ export function Residences() {
         </DialogContent>
       </Dialog>
     </div>
+    </AdminLayout>
   );
 }
 export default Residences;

@@ -273,7 +273,12 @@ router.get("/reports/net-performance", async (req, res): Promise<void> => {
               vacant: sql<number>`coalesce(sum(vacant_count), 0)::int`,
             })
             .from(occupancySnapshotsTable)
-            .where(eq(occupancySnapshotsTable.residenceId, p.residenceId)),
+            .where(
+              and(
+                eq(occupancySnapshotsTable.residenceId, p.residenceId),
+                eq(occupancySnapshotsTable.reportingPeriod, p.periodLabel),
+              )
+            ),
           db
             .select({ count: sql<number>`count(*)::int` })
             .from(bedSpacesTable)

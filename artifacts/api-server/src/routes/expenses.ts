@@ -9,6 +9,7 @@ import {
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
+import { getAuth } from "@clerk/express";
 
 const router = Router();
 
@@ -21,7 +22,6 @@ const expenseQuerySchema = z.object({
 });
 
 const approveSchema = z.object({
-  approvedBy: z.string().min(1, "approvedBy is required"),
   notes: z.string().optional(),
 });
 
@@ -126,12 +126,14 @@ router.post("/expenses/:id/approve", async (req, res): Promise<void> => {
   if (!id) return;
   const body = validateBody(req, res, approveSchema);
   if (!body) return;
+  const { userId } = getAuth(req);
+  const approvedBy = userId ?? "system";
   try {
     const updated = await db
       .update(expenseRecordsTable)
       .set({
         approvalStatus: "approved",
-        approvedBy: body.approvedBy,
+        approvedBy,
         approvedAt: new Date().toISOString(),
         notes: body.notes,
         updatedAt: new Date(),
@@ -157,7 +159,7 @@ router.post("/expenses/import", async (req, res): Promise<void> => {
     const batch = await db
       .insert(importBatchesTable)
       .values({
-        importType: "expenses",
+        importType: "expense",
         fileName: body.fileName || "expenses.csv",
         totalRows: lines.length - 1,
         successRows: 0,

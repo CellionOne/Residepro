@@ -31,7 +31,6 @@ export default function Expenses() {
   const [periodFilter, setPeriodFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [approveDialog, setApproveDialog] = useState<{ id: number; category?: string; amount?: number | string | null } | null>(null);
-  const [approvedBy, setApprovedBy] = useState("");
   const [form, setForm] = useState<ExpenseFormState>({ ...EMPTY });
 
   const qc = useQueryClient();
@@ -55,10 +54,9 @@ export default function Expenses() {
 
   const handleApprove = async () => {
     if (!approveDialog) return;
-    await approveRecord.mutateAsync({ id: approveDialog.id, data: { approvedBy } });
+    await approveRecord.mutateAsync({ id: approveDialog.id, data: {} });
     qc.invalidateQueries({ queryKey: getListExpenseRecordsQueryKey() });
     setApproveDialog(null);
-    setApprovedBy("");
   };
 
   return (
@@ -124,7 +122,7 @@ export default function Expenses() {
                     <TableCell className="font-mono">{currency(e.amount)}</TableCell>
                     <TableCell>{e.recordDate}</TableCell>
                     <TableCell>
-                      <Button size="sm" onClick={() => { setApproveDialog(e); setApprovedBy(""); }} data-testid={`approve-expense-${e.id}`}><CheckCircle className="w-3 h-3 mr-1" />Approve</Button>
+                      <Button size="sm" onClick={() => { setApproveDialog(e); }} data-testid={`approve-expense-${e.id}`}><CheckCircle className="w-3 h-3 mr-1" />Approve</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -168,13 +166,10 @@ export default function Expenses() {
         <DialogContent>
           <DialogHeader><DialogTitle>Approve Expense</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">Category: {approveDialog?.category} | Amount: {currency(approveDialog?.amount)}</p>
-          <div>
-            <Label>Approved By</Label>
-            <Input value={approvedBy} onChange={(e) => setApprovedBy(e.target.value)} placeholder="Full name of approver" data-testid="input-approver" />
-          </div>
+          <p className="text-sm text-muted-foreground">Your approval will be recorded against your account.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveDialog(null)}>Cancel</Button>
-            <Button onClick={handleApprove} disabled={!approvedBy || approveRecord.isPending} data-testid="confirm-approve">Confirm Approve</Button>
+            <Button onClick={handleApprove} disabled={approveRecord.isPending} data-testid="confirm-approve">Confirm Approve</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
