@@ -366,13 +366,273 @@ async function seed() {
     },
   ]);
 
-  // ─── AUDIT LOGS ──────────────────────────────────────────────────────────────
+  // ─── BAOBAB TOWERS (Yaba, Lagos) ─────────────────────────────────────────────
+  const [baobabTowers] = await db
+    .insert(residencesTable)
+    .values({
+      name: "Baobab Towers",
+      code: "BAO",
+      campus: "Yaba Campus",
+      address: "7 Baobab Boulevard, Yaba, Lagos",
+      buildingName: "Baobab Towers",
+      description: "Premium on-campus hostel in Yaba, Lagos — 600 bed spaces across 5 floors with EXCO and public investment tracks",
+      numberOfFloors: 5,
+      totalRooms: 100,
+      bedsPerRoom: 6,
+      totalBedSpaces: 600,
+      saleableBedSpaces: 560,
+      reservedBedSpaces: 40,
+      genderDesignation: "mixed",
+      residenceType: "on-campus",
+      status: "active",
+      enableRoomEquivalentView: true,
+      managementCompany: "Lagos UniProp Ltd",
+      openingDate: "2022-09-01",
+      amenities: "WiFi, 24h Power, Gym, Rooftop Lounge, Study Hall",
+    })
+    .returning();
+
+  // Floors, rooms & bed spaces for Baobab Towers (5 floors × 20 rooms × 6 beds)
+  for (let f = 1; f <= 5; f++) {
+    const [baoFloor] = await db
+      .insert(floorsTable)
+      .values({ residenceId: baobabTowers.id, floorNumber: f, name: `Floor ${f}` })
+      .returning();
+
+    for (let r = 1; r <= 20; r++) {
+      const roomNum = `${f}${String(r).padStart(2, "0")}`;
+      const [baoRoom] = await db
+        .insert(roomsTable)
+        .values({
+          residenceId: baobabTowers.id,
+          floorId: baoFloor.id,
+          roomNumber: roomNum,
+          bedCount: 6,
+          status: "available",
+          occupancyCount: 0,
+        })
+        .returning();
+
+      for (let b = 1; b <= 6; b++) {
+        const bedLabel = String.fromCharCode(64 + b);
+        // ~85% occupancy → beds A–E occupied, F vacant
+        await db.insert(bedSpacesTable).values({
+          residenceId: baobabTowers.id,
+          roomId: baoRoom.id,
+          internalCode: `BAO-${roomNum}-${bedLabel}`,
+          displayLabel: `Room ${roomNum} Bed ${bedLabel}`,
+          status: b <= 5 ? "occupied" : "vacant",
+          isSaleable: true,
+          isReserved: false,
+          isUnderMaintenance: false,
+        });
+      }
+    }
+  }
+
+  // Financial periods for Baobab Towers
+  const [baoP2023, baoP2024] = await db
+    .insert(financialPeriodsTable)
+    .values([
+      {
+        residenceId: baobabTowers.id,
+        periodLabel: "2023/2024 Academic Year",
+        startDate: "2023-09-01",
+        endDate: "2024-08-31",
+        status: "closed",
+      },
+      {
+        residenceId: baobabTowers.id,
+        periodLabel: "2024/2025 Academic Year",
+        startDate: "2024-09-01",
+        endDate: "2025-08-31",
+        status: "active",
+      },
+    ])
+    .returning();
+
+  // Revenue — 2023/24 (closed)
+  for (const rv of [
+    { category: "rental", amount: "520000.00", recordDate: "2023-10-01" },
+    { category: "rental", amount: "520000.00", recordDate: "2024-01-10" },
+    { category: "catering", amount: "21000.00", recordDate: "2024-03-15" },
+    { category: "events", amount: "10000.00", recordDate: "2024-05-20" },
+  ]) {
+    await db.insert(revenueRecordsTable).values({
+      residenceId: baobabTowers.id,
+      periodId: baoP2023.id,
+      sourceType: "manual",
+      status: "confirmed",
+      ...rv,
+    });
+  }
+
+  // Revenue — 2024/25 (active)
+  for (const rv of [
+    { category: "rental", amount: "600000.00", recordDate: "2024-10-01" },
+    { category: "rental", amount: "600000.00", recordDate: "2025-01-10" },
+    { category: "catering", amount: "28000.00", recordDate: "2025-02-15" },
+    { category: "events", amount: "15000.00", recordDate: "2025-03-20" },
+  ]) {
+    await db.insert(revenueRecordsTable).values({
+      residenceId: baobabTowers.id,
+      periodId: baoP2024.id,
+      sourceType: "manual",
+      status: "confirmed",
+      ...rv,
+    });
+  }
+
+  // Expenses — 2024/25
+  for (const ex of [
+    { category: "maintenance", amount: "42000.00", recordDate: "2024-10-15", approvalStatus: "approved", approvedBy: "System Admin" },
+    { category: "utilities", amount: "24000.00", recordDate: "2024-11-01", approvalStatus: "approved", approvedBy: "System Admin" },
+    { category: "security", amount: "16000.00", recordDate: "2024-12-01", approvalStatus: "approved", approvedBy: "System Admin" },
+    { category: "admin", amount: "11000.00", recordDate: "2025-01-20", approvalStatus: "pending" },
+  ]) {
+    await db.insert(expenseRecordsTable).values({
+      residenceId: baobabTowers.id,
+      periodId: baoP2024.id,
+      ...ex,
+    });
+  }
+
+  // Occupancy snapshots for Baobab Towers
+  await db.insert(occupancySnapshotsTable).values([
+    { residenceId: baobabTowers.id, reportingPeriod: "2024-Q1", occupiedFlag: true, occupiedCount: 504, vacantCount: 96, sourceType: "manual" },
+    { residenceId: baobabTowers.id, reportingPeriod: "2024-Q2", occupiedFlag: true, occupiedCount: 552, vacantCount: 48, sourceType: "manual" },
+    { residenceId: baobabTowers.id, reportingPeriod: "2024-Q3", occupiedFlag: true, occupiedCount: 528, vacantCount: 72, sourceType: "manual" },
+  ]);
+
+  // ─── BAOBAB TOWERS — NEW INVESTORS ───────────────────────────────────────────
+  // EXCO investors (tagged sourceType: "exco" on ownership records)
+  const baoInvestors = await db
+    .insert(investorsTable)
+    .values([
+      // EXCO track
+      { fullName: "Prof. Nana Darko", email: "n.darko@yabauni.edu.ng", phone: "+234 801 100 0010", investorType: "individual", address: "3 University Road, Yaba, Lagos", notes: "EXCO member" },
+      { fullName: "Dr. Akosua Frimpong", email: "a.frimpong@yabauni.edu.ng", phone: "+234 802 200 0020", investorType: "individual", address: "15 Faculty Lane, Yaba, Lagos", notes: "EXCO member" },
+      { fullName: "Emmanuel Acheampong", email: "e.acheampong@uniboard.ng", phone: "+234 803 300 0030", investorType: "individual", address: "22 Council Close, Lagos Island", notes: "EXCO member" },
+      { fullName: "Grace Owusu-Agyei", email: "g.owusu@adminoffice.ng", phone: "+234 804 400 0040", investorType: "individual", address: "8 Admin Court, Yaba, Lagos", notes: "EXCO member" },
+      // PUBLIC track
+      { fullName: "Horizon Capital Ltd", email: "invest@horizoncapital.ng", phone: "+234 805 500 0050", investorType: "organisation", organisationName: "Horizon Capital Ltd", address: "40 Marina Street, Lagos Island" },
+      { fullName: "Silas Adu-Boahen", email: "s.aduboahen@privateinv.ng", phone: "+234 806 600 0060", investorType: "individual", address: "17 Palm Grove, Surulere, Lagos" },
+      { fullName: "Portia Annan", email: "portia.annan@investors.ng", phone: "+234 807 700 0070", investorType: "individual", address: "5 Bode Thomas Street, Lagos" },
+      { fullName: "Kofi Essien & Partners", email: "info@essienpartners.ng", phone: "+234 808 800 0080", investorType: "organisation", organisationName: "Kofi Essien & Partners", address: "12 Broad Street, Lagos Island" },
+      { fullName: "Yaw Darko-Mensah", email: "yaw.darkm@capitalng.com", phone: "+234 809 900 0090", investorType: "individual", address: "29 Ikorodu Road, Lagos" },
+    ])
+    .returning();
+
+  const [profDarko, drFrimpong, acheampong, graceOwusu, horizonCapital, silasAdu, portiaAnnan, kofiEssien, yawDarko] = baoInvestors;
+
+  // Baobab Towers offering
+  const [baoOffering] = await db
+    .insert(offeringsTable)
+    .values({
+      name: "Baobab Towers 2025 Investment Round",
+      residenceId: baobabTowers.id,
+      totalBedSpacesAvailable: 540,
+      excoQuota: 150,
+      publicQuota: 390,
+      bedsPerRoomRef: 6,
+      unitPricePlaceholder: "19500",
+      status: "open",
+      openingDate: "2025-01-15",
+      closingDate: "2025-06-30",
+      notes: "EXCO rate: NGN 14,000 per bed space. Public market rate: NGN 19,500 per bed space.",
+    })
+    .returning();
+
+  // ─── OWNERSHIP RECORDS ────────────────────────────────────────────────────────
+  // Kwame Mensah is investors[0] from the main seed block above.
+  // Look up by full name — email may differ between seed runs.
+  const [kwame] = await db
+    .select()
+    .from(investorsTable)
+    .where(sql`full_name = 'Kwame Mensah'`)
+    .limit(1);
+
+  // EXCO ownership records (sourceType: "exco", discounted price NGN 14,000/bed)
+  const excoOwnership = [
+    { investorId: profDarko.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-01" },
+    { investorId: drFrimpong.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-03" },
+    { investorId: acheampong.id, bedSpacesOwned: 45, amount: "630000.00", purchaseDate: "2025-02-05" },
+    { investorId: graceOwusu.id, bedSpacesOwned: 30, amount: "420000.00", purchaseDate: "2025-02-07" },
+    ...(kwame ? [{ investorId: kwame.id, bedSpacesOwned: 15, amount: "210000.00", purchaseDate: "2025-02-10" }] : []),
+  ];
+  for (const o of excoOwnership) {
+    await db.insert(ownershipRecordsTable).values({
+      ...o,
+      residenceId: baobabTowers.id,
+      offeringId: baoOffering.id,
+      sourceType: "exco",
+      status: "active",
+    });
+  }
+
+  // PUBLIC ownership records (sourceType: "offering", market price NGN 19,500/bed)
+  const publicOwnership = [
+    { investorId: horizonCapital.id, bedSpacesOwned: 60, amount: "1170000.00", purchaseDate: "2025-02-15" },
+    { investorId: silasAdu.id, bedSpacesOwned: 60, amount: "1170000.00", purchaseDate: "2025-02-18" },
+    { investorId: portiaAnnan.id, bedSpacesOwned: 48, amount: "936000.00", purchaseDate: "2025-02-20" },
+    { investorId: kofiEssien.id, bedSpacesOwned: 72, amount: "1404000.00", purchaseDate: "2025-02-22" },
+    { investorId: yawDarko.id, bedSpacesOwned: 36, amount: "702000.00", purchaseDate: "2025-02-25" },
+    ...(kwame ? [{ investorId: kwame.id, bedSpacesOwned: 30, amount: "585000.00", purchaseDate: "2025-03-01" }] : []),
+  ];
+  for (const o of publicOwnership) {
+    await db.insert(ownershipRecordsTable).values({
+      ...o,
+      residenceId: baobabTowers.id,
+      offeringId: baoOffering.id,
+      sourceType: "offering",
+      status: "active",
+    });
+  }
+
+  // ─── INVESTOR STATEMENTS — BAOBAB TOWERS 2024/25 ─────────────────────────────
+  // grossRevenue = 600000 + 600000 + 28000 + 15000 = 1,243,000
+  // totalDeductions = 42000 + 24000 + 16000 + 11000 = 93,000
+  // netDistributable = 1,150,000
+  // denominator = saleableBedSpaces = 560
+  const baoGrossRevenue = 1243000;
+  const baoDeductions = 93000;
+  const baoNet = baoGrossRevenue - baoDeductions;
+  const baoDenominator = 560;
+
+  const allBaoOwnership = [
+    ...excoOwnership.map((o) => ({ ...o, sourceType: "exco" })),
+    ...publicOwnership.map((o) => ({ ...o, sourceType: "offering" })),
+  ];
+
+  for (const o of allBaoOwnership) {
+    const sharePercent = o.bedSpacesOwned / baoDenominator;
+    await db.insert(investorStatementsTable).values({
+      investorId: o.investorId,
+      residenceId: baobabTowers.id,
+      periodId: baoP2024.id,
+      bedSpacesOwned: o.bedSpacesOwned,
+      roomEquivalentOwned: (o.bedSpacesOwned / 6).toString(),
+      ownershipSharePercent: sharePercent.toString(),
+      occupancyRate: "0.88",
+      grossRevenue: baoGrossRevenue.toString(),
+      totalDeductions: baoDeductions.toString(),
+      netDistributable: baoNet.toString(),
+      investorAmount: (baoNet * sharePercent).toString(),
+      status: "published",
+    });
+  }
+
   await db.insert(auditLogsTable).values([
     { entityType: "residence", entityId: String(nileHouse.id), action: "create", summary: "Created residence Nile House" },
     { entityType: "residence", entityId: String(cedarHall.id), action: "create", summary: "Created residence Cedar Hall" },
+    { entityType: "residence", entityId: String(baobabTowers.id), action: "create", summary: "Created residence Baobab Towers, Yaba Lagos" },
     { entityType: "offering", entityId: String(nileOffering.id), action: "create", summary: "Created offering: Nile House 2024 Investment Round" },
+    { entityType: "offering", entityId: String(baoOffering.id), action: "create", summary: "Created offering: Baobab Towers 2025 Investment Round (EXCO + Public split)" },
     { entityType: "ownership", entityId: "1", action: "create", summary: "Investor Kwame Mensah acquired 12 bed spaces in Nile House" },
+    { entityType: "ownership", entityId: "bao-exco", action: "create", summary: "4 EXCO investors + Kwame Mensah acquired 150 bed spaces in Baobab Towers (EXCO track)" },
+    { entityType: "ownership", entityId: "bao-public", action: "create", summary: "5 public investors + Kwame Mensah acquired 306 bed spaces in Baobab Towers (public track)" },
     { entityType: "statement", entityId: "1", action: "generate", summary: "Generated investor statements for Nile House 2024/25" },
+    { entityType: "statement", entityId: "bao", action: "generate", summary: "Generated investor statements for Baobab Towers 2024/25 (EXCO + public)" },
     { entityType: "expense", entityId: "1", action: "approve", summary: "Approved maintenance expense for Nile House" },
   ]);
 
