@@ -40,37 +40,49 @@ router.use(authRouter);
 
 router.use(requireAuth);
 
-router.use(requireRoles(...ALL_STAFF_ROLES), dashboardRouter);
-router.use(requireRoles(...ADMIN_ROLES), residencesRouter);
-router.use(requireRoles(...ADMIN_ROLES), floorsRouter);
-router.use(requireRoles(...ADMIN_ROLES), roomsRouter);
-router.use(requireRoles(...ADMIN_ROLES), bedSpacesRouter);
-router.use(requireRoles(...ADMIN_ROLES), investorsRouter);
-router.use(requireRoles(...ADMIN_ROLES), offeringsRouter);
-router.use(requireRoles(...ADMIN_ROLES), ownershipRouter);
-router.use(requireRoles(...ADMIN_ROLES), occupancyRouter);
-router.use(
-  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
-  revenueRouter
-);
-router.use(
-  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER, ROLES.PROPERTY_MANAGER),
-  expensesRouter
-);
-router.use(
-  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
-  periodsRouter
-);
-router.use(
-  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER),
-  statementsRouter
-);
-router.use(requireRoles(...ADMIN_ROLES), noticesRouter);
-router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR), auditRouter);
-router.use(requireRoles(...ALL_STAFF_ROLES), reportsRouter);
-router.use(requireRoles(ROLES.INVESTOR), investorPortalRouter);
-router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), usersRouter);
-router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), settingsRouter);
-router.use(requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN), rolesRouter);
+// Path-scoped guards — each only fires when the path prefix matches the mount point.
+// Separated from sub-router mounting so the full path is preserved for sub-router matching.
+router.use("/dashboard",   requireRoles(...ALL_STAFF_ROLES));
+router.use("/residences",  requireRoles(...ADMIN_ROLES));
+router.use("/floors",      requireRoles(...ADMIN_ROLES));
+router.use("/rooms",       requireRoles(...ADMIN_ROLES));
+router.use("/bed-spaces",  requireRoles(...ADMIN_ROLES));
+router.use("/investors",   requireRoles(...ADMIN_ROLES));
+router.use("/offerings",   requireRoles(...ADMIN_ROLES));
+router.use("/ownership",   requireRoles(...ADMIN_ROLES));
+router.use("/occupancy",   requireRoles(...ADMIN_ROLES));
+router.use("/revenue",     requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER));
+router.use("/expenses",    requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER, ROLES.PROPERTY_MANAGER));
+router.use("/periods",     requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER));
+router.use("/statements",  requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN, ROLES.FINANCE_OFFICER));
+router.use("/notices",     requireRoles(...ADMIN_ROLES));
+router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
+router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
+router.use("/investor",    requireRoles(ROLES.INVESTOR));
+router.use("/users",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
+router.use("/settings",    requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
+router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
+
+// Sub-routers mounted without path prefix to receive the full path for their own matching
+router.use(dashboardRouter);
+router.use(residencesRouter);
+router.use(floorsRouter);
+router.use(roomsRouter);
+router.use(bedSpacesRouter);
+router.use(investorsRouter);
+router.use(offeringsRouter);
+router.use(ownershipRouter);
+router.use(occupancyRouter);
+router.use(revenueRouter);
+router.use(expensesRouter);
+router.use(periodsRouter);
+router.use(statementsRouter);
+router.use(noticesRouter);
+router.use(auditRouter);
+router.use(reportsRouter);
+router.use(investorPortalRouter);
+router.use(usersRouter);
+router.use(settingsRouter);
+router.use(rolesRouter);
 
 export default router;

@@ -275,4 +275,77 @@ router.post("/mobile-auth/logout", async (req: Request, res: Response) => {
   res.json(LogoutMobileSessionResponse.parse({ success: true }));
 });
 
+const DEMO_ROLES = [
+  "super_admin",
+  "university_admin",
+  "property_manager",
+  "finance_officer",
+  "investor",
+  "auditor",
+] as const;
+
+type DemoRole = (typeof DEMO_ROLES)[number];
+
+const DEMO_PROFILES: Record<DemoRole, { firstName: string; lastName: string; email: string }> = {
+  super_admin:        { firstName: "Sandra",  lastName: "Okafor",   email: "demo.superadmin@residepro.demo" },
+  university_admin:   { firstName: "Kofi",    lastName: "Mensah",   email: "demo.uniadmin@residepro.demo" },
+  property_manager:   { firstName: "Amara",   lastName: "Diallo",   email: "demo.pm@residepro.demo" },
+  finance_officer:    { firstName: "Chidi",   lastName: "Eze",      email: "demo.finance@residepro.demo" },
+  investor:           { firstName: "Ngozi",   lastName: "Adeyemi",  email: "demo.investor@residepro.demo" },
+  auditor:            { firstName: "Kwame",   lastName: "Asante",   email: "demo.auditor@residepro.demo" },
+};
+
+router.get("/demo-login/:role", async (req: Request, res: Response) => {
+  const role = req.params.role as DemoRole;
+
+  if (!(DEMO_ROLES as readonly string[]).includes(role)) {
+    res.status(400).json({ error: "Unknown demo role" });
+    return;
+  }
+
+  const profile = DEMO_PROFILES[role];
+  const replitUserId = `demo_${role}`;
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({
+      replitUserId,
+      email: profile.email,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      fullName: `${profile.firstName} ${profile.lastName}`,
+      role,
+    })
+    .onConflictDoUpdate({
+      target: usersTable.replitUserId,
+      set: { role, updatedAt: new Date() },
+    })
+    .returning();
+
+  const sessionData: SessionData = {
+    user: {
+      id: user.replitUserId!,
+      email: user.email ?? null,
+      firstName: user.firstName ?? null,
+      lastName: user.lastName ?? null,
+      profileImageUrl: null,
+      role: user.role ?? null,
+    },
+    access_token: "demo",
+  };
+
+  const sid = await createSession(sessionData);
+
+  res.cookie(SESSION_COOKIE, sid, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_TTL,
+  });
+
+  const returnTo = role === "investor" ? "/" : "/";
+  res.redirect(returnTo);
+});
+
 export default router;

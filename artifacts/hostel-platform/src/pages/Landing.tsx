@@ -1,6 +1,17 @@
 import { Building2, ChartBar, Users, ShieldCheck } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
+const DEMO_ROLES = [
+  { role: "super_admin",      label: "Super Admin",        desc: "Full platform access",              color: "bg-slate-800 hover:bg-slate-700 text-white" },
+  { role: "university_admin", label: "University Admin",   desc: "All management pages",              color: "bg-blue-700 hover:bg-blue-600 text-white" },
+  { role: "property_manager", label: "Property Manager",   desc: "Properties, rooms, expenses",       color: "bg-teal-700 hover:bg-teal-600 text-white" },
+  { role: "finance_officer",  label: "Finance Officer",    desc: "Revenue, periods, statements",      color: "bg-green-700 hover:bg-green-600 text-white" },
+  { role: "auditor",          label: "Auditor",            desc: "Read-only across all pages",        color: "bg-amber-700 hover:bg-amber-600 text-white" },
+  { role: "investor",         label: "Investor",           desc: "Investor portal & statements",      color: "bg-purple-700 hover:bg-purple-600 text-white" },
+] as const;
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export default function Landing() {
   const { login } = useAuth();
 
@@ -13,63 +24,68 @@ export default function Landing() {
           </div>
           <span className="font-bold text-xl tracking-tight">ResidePro</span>
         </div>
-        <div className="flex items-center gap-4">
-          <button
-            onClick={login}
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Log In
-          </button>
-          <button
-            onClick={login}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
-          >
-            Get Started
-          </button>
-        </div>
+        <button
+          onClick={login}
+          className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+        >
+          Log In
+        </button>
       </header>
 
       <main className="flex-1 flex flex-col">
-        <section className="py-24 px-6 max-w-5xl mx-auto flex flex-col items-center text-center">
+        <section className="py-20 px-6 max-w-5xl mx-auto flex flex-col items-center text-center">
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground max-w-3xl mb-6">
             Institutional Asset Management for University Hostels
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10">
             The financial and operational intelligence layer for bed-space investments, occupancy tracking, and investor reporting.
           </p>
-          <div className="flex gap-4">
-            <button
-              onClick={login}
-              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
-            >
-              Access Dashboard
-            </button>
-            <button
-              onClick={login}
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              Request Demo
-            </button>
+          <button
+            onClick={login}
+            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+          >
+            Access Dashboard
+          </button>
+        </section>
+
+        <section className="bg-muted/50 border-y py-14 px-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-xl font-semibold text-foreground mb-1">Try a Demo Account</h2>
+              <p className="text-sm text-muted-foreground">Click any role below to log in instantly with pre-loaded data — no sign-up required.</p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {DEMO_ROLES.map(({ role, label, desc, color }) => (
+                <a
+                  key={role}
+                  href={`${API_BASE}/demo-login/${role}`}
+                  className={`flex flex-col items-start gap-1 rounded-lg px-4 py-3 text-left transition-colors ${color}`}
+                >
+                  <span className="text-sm font-semibold">{label}</span>
+                  <span className="text-xs opacity-80">{desc}</span>
+                </a>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className="bg-muted py-24 px-6">
+        <section className="py-20 px-6 bg-card">
           <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-8">
-            <div className="bg-card p-6 rounded-xl shadow-sm border">
+            <div className="bg-background p-6 rounded-xl shadow-sm border">
               <ChartBar className="w-10 h-10 text-primary mb-4" />
               <h3 className="text-lg font-semibold mb-2">Financial Intelligence</h3>
               <p className="text-muted-foreground text-sm">
                 Track gross revenue, net performance, and room-equivalent metrics with precision.
               </p>
             </div>
-            <div className="bg-card p-6 rounded-xl shadow-sm border">
+            <div className="bg-background p-6 rounded-xl shadow-sm border">
               <Users className="w-10 h-10 text-primary mb-4" />
               <h3 className="text-lg font-semibold mb-2">Investor Portfolios</h3>
               <p className="text-muted-foreground text-sm">
                 Manage ownership records, distribute statements, and track exco vs public quotas.
               </p>
             </div>
-            <div className="bg-card p-6 rounded-xl shadow-sm border">
+            <div className="bg-background p-6 rounded-xl shadow-sm border">
               <ShieldCheck className="w-10 h-10 text-primary mb-4" />
               <h3 className="text-lg font-semibold mb-2">Operational Authority</h3>
               <p className="text-muted-foreground text-sm">
