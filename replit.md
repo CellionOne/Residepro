@@ -71,26 +71,34 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - Financial periods: 2023/2024 (closed), 2024/2025 (active)
 - Revenue, expense, investor statement, notice, and audit log records
 
-## Frontend Pages (17 admin pages)
+## Frontend Pages (19 pages)
 
 All pages use `AdminLayout` (sidebar + main content):
-- `/dashboard` — summary KPIs + charts
-- `/residences` — list + create/edit
-- `/residences/:id` — detail with floor/room/bed inventory
-- `/rooms` — list with residence filter
-- `/bed-spaces` — list with status/edit
-- `/investors` — list + CRUD
-- `/investors/:id` — portfolio detail with ownership + statements
-- `/offerings` — list + CRUD
-- `/ownership` — ownership ledger + record purchase
-- `/occupancy` — snapshots + CSV import
-- `/revenue` — records + CSV import
-- `/expenses` — records with approval workflow
-- `/periods` — financial periods + summary sheet
-- `/statements` — investor statements + generate
-- `/reports` — 7 report types with CSV export
-- `/notices` — notice board with CRUD
-- `/audit` — audit log viewer
+- `/dashboard` — summary KPIs + charts (admin roles)
+- `/residences` — list + create/edit (admin)
+- `/residences/:id` — detail with floor/room/bed inventory (admin + auditor)
+- `/rooms` — list with residence filter (admin)
+- `/bed-spaces` — list with status/edit (admin)
+- `/investors` — list + CRUD (admin)
+- `/investors/:id` — portfolio detail with ownership + statements (admin)
+- `/offerings` — list + CRUD (admin)
+- `/ownership` — ownership ledger + record purchase (admin)
+- `/occupancy` — snapshots + CSV import (admin)
+- `/revenue` — records + CSV import (finance roles)
+- `/expenses` — records with approval workflow (finance + property manager)
+- `/periods` — financial periods + summary sheet (finance roles)
+- `/statements` — investor statements + generate (finance roles)
+- `/reports` — 7 report types with CSV export (admin + auditor)
+- `/notices` — notice board with CRUD (admin)
+- `/audit` — audit log viewer (super_admin + auditor)
+- `/settings` — account info + platform version (all roles)
+- `/investor/dashboard` — investor portal with portfolio + statements (investor role)
+
+## Frontend RBAC
+
+`RoleGuard` component in `App.tsx` checks `user.publicMetadata.role` against `allowedRoles`.
+In development (`import.meta.env.DEV`), if no role is set, access is granted (mirrors backend).
+Supported roles: `super_admin`, `university_admin`, `property_manager`, `finance_officer`, `investor`, `auditor`.
 
 ## Key Implementation Notes
 

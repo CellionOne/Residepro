@@ -1,20 +1,32 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
-import { bedSpacesTable } from "@workspace/db/schema";
+import { bedSpacesTable, insertBedSpaceSchema } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
+const updateBedSpaceSchema = insertBedSpaceSchema.partial();
+
+const bedSpaceQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  roomId: z.coerce.number().optional(),
+  status: z.string().optional(),
+});
+
 router.get("/bed-spaces", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, bedSpaceQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId, roomId, status } = req.query;
-    let query = db.select().from(bedSpacesTable).$dynamic();
     const conditions = [];
-    if (residenceId) conditions.push(eq(bedSpacesTable.residenceId, parseInt(residenceId as string)));
-    if (roomId) conditions.push(eq(bedSpacesTable.roomId, parseInt(roomId as string)));
-    if (status) conditions.push(eq(bedSpacesTable.status, status as string));
-    if (conditions.length) query = query.where(and(...conditions));
-    const rows = await query;
+    if (query.residenceId) conditions.push(eq(bedSpacesTable.residenceId, query.residenceId));
+    if (query.roomId) conditions.push(eq(bedSpacesTable.roomId, query.roomId));
+    if (query.status) conditions.push(eq(bedSpacesTable.status, query.status));
+
+    let q = db.select().from(bedSpacesTable).$dynamic();
+    if (conditions.length) q = q.where(and(...conditions));
+    const rows = await q;
     res.json(rows);
   } catch (err) {
     req.log.error(err);
@@ -23,11 +35,10 @@ router.get("/bed-spaces", async (req, res): Promise<void> => {
 });
 
 router.post("/bed-spaces", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertBedSpaceSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(bedSpacesTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(bedSpacesTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -36,8 +47,9 @@ router.post("/bed-spaces", async (req, res): Promise<void> => {
 });
 
 router.get("/bed-spaces/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db.select().from(bedSpacesTable).where(eq(bedSpacesTable.id, id));
     if (!rows.length) {
       res.status(404).json({ error: "Not found" });
@@ -51,11 +63,14 @@ router.get("/bed-spaces/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/bed-spaces/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateBedSpaceSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(bedSpacesTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(bedSpacesTable.id, id))
       .returning();
     if (!updated.length) {

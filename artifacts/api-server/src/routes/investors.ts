@@ -5,10 +5,14 @@ import {
   ownershipRecordsTable,
   investorStatementsTable,
   residencesTable,
+  insertInvestorSchema,
 } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
+
+const updateInvestorSchema = insertInvestorSchema.partial();
 
 router.get("/investors", async (req, res): Promise<void> => {
   try {
@@ -21,11 +25,10 @@ router.get("/investors", async (req, res): Promise<void> => {
 });
 
 router.post("/investors", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertInvestorSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(investorsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(investorsTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -34,12 +37,10 @@ router.post("/investors", async (req, res): Promise<void> => {
 });
 
 router.get("/investors/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
-    const rows = await db
-      .select()
-      .from(investorsTable)
-      .where(eq(investorsTable.id, id));
+    const rows = await db.select().from(investorsTable).where(eq(investorsTable.id, id));
     if (!rows.length) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -52,11 +53,14 @@ router.get("/investors/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/investors/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateInvestorSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(investorsTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(investorsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -71,12 +75,10 @@ router.patch("/investors/:id", async (req, res): Promise<void> => {
 });
 
 router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
-    const investor = await db
-      .select()
-      .from(investorsTable)
-      .where(eq(investorsTable.id, id));
+    const investor = await db.select().from(investorsTable).where(eq(investorsTable.id, id));
     if (!investor.length) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -96,7 +98,6 @@ router.get("/investors/:id/portfolio", async (req, res): Promise<void> => {
         notes: ownershipRecordsTable.notes,
         createdAt: ownershipRecordsTable.createdAt,
         residenceName: residencesTable.name,
-        investorName: sql<string>`${investor[0].fullName}`,
         roomEquivalentOwned: sql<number>`(${ownershipRecordsTable.bedSpacesOwned}::float / 6)`,
       })
       .from(ownershipRecordsTable)

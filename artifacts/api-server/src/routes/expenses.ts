@@ -1,23 +1,47 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   expenseRecordsTable,
   residencesTable,
   importBatchesTable,
+  insertExpenseRecordSchema,
 } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
-const fmt = (r: any) => ({ ...r, amount: r.amount ? parseFloat(r.amount) : 0 });
+const fmt = (r: Record<string, unknown>) => ({ ...r, amount: r.amount ? parseFloat(r.amount as string) : 0 });
+
+const expenseQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  periodId: z.coerce.number().optional(),
+  approvalStatus: z.string().optional(),
+});
+
+const approveSchema = z.object({
+  approvedBy: z.string().min(1, "approvedBy is required"),
+  notes: z.string().optional(),
+});
+
+const importSchema = z.object({
+  residenceId: z.number(),
+  periodId: z.number().nullable().optional(),
+  csvData: z.string().min(1),
+  fileName: z.string().optional(),
+});
+
+const updateExpenseSchema = insertExpenseRecordSchema.partial();
 
 router.get("/expenses", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, expenseQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId, periodId, approvalStatus } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(expenseRecordsTable.residenceId, parseInt(residenceId as string)));
-    if (periodId) conditions.push(eq(expenseRecordsTable.periodId as any, parseInt(periodId as string)));
-    if (approvalStatus) conditions.push(eq(expenseRecordsTable.approvalStatus, approvalStatus as string));
+    if (query.residenceId) conditions.push(eq(expenseRecordsTable.residenceId, query.residenceId));
+    if (query.periodId) conditions.push(eq(expenseRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
+    if (query.approvalStatus) conditions.push(eq(expenseRecordsTable.approvalStatus, query.approvalStatus));
 
     const rows = await db
       .select({
@@ -49,10 +73,12 @@ router.get("/expenses", async (req, res): Promise<void> => {
 });
 
 router.post("/expenses", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertExpenseRecordSchema);
+  if (!body) return;
   try {
     const inserted = await db
       .insert(expenseRecordsTable)
-      .values({ ...req.body, approvalStatus: "pending" })
+      .values({ ...body, approvalStatus: "pending" })
       .returning();
     res.status(201).json(fmt(inserted[0]));
   } catch (err) {
@@ -62,11 +88,14 @@ router.post("/expenses", async (req, res): Promise<void> => {
 });
 
 router.patch("/expenses/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateExpenseSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(expenseRecordsTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(expenseRecordsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -81,8 +110,9 @@ router.patch("/expenses/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/expenses/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(expenseRecordsTable).where(eq(expenseRecordsTable.id, id));
     res.status(204).send();
   } catch (err) {
@@ -92,16 +122,18 @@ router.delete("/expenses/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/expenses/:id/approve", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, approveSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
-    const { approvedBy, notes } = req.body;
     const updated = await db
       .update(expenseRecordsTable)
       .set({
         approvalStatus: "approved",
-        approvedBy,
+        approvedBy: body.approvedBy,
         approvedAt: new Date().toISOString(),
-        notes,
+        notes: body.notes,
         updatedAt: new Date(),
       })
       .where(eq(expenseRecordsTable.id, id))
@@ -118,14 +150,15 @@ router.post("/expenses/:id/approve", async (req, res): Promise<void> => {
 });
 
 router.post("/expenses/import", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, importSchema);
+  if (!body) return;
   try {
-    const { residenceId, periodId, csvData, fileName } = req.body;
-    const lines = (csvData as string).split("\n").filter((l) => l.trim());
+    const lines = body.csvData.split("\n").filter((l) => l.trim());
     const batch = await db
       .insert(importBatchesTable)
       .values({
         importType: "expenses",
-        fileName: fileName || "expenses.csv",
+        fileName: body.fileName || "expenses.csv",
         totalRows: lines.length - 1,
         successRows: 0,
         errorRows: 0,
@@ -145,8 +178,8 @@ router.post("/expenses/import", async (req, res): Promise<void> => {
         const amount = parseFloat(vals[headers.indexOf("amount")]?.trim() || "0");
         const recordDate = vals[headers.indexOf("date")]?.trim() || new Date().toISOString().split("T")[0];
         await db.insert(expenseRecordsTable).values({
-          residenceId: parseInt(residenceId),
-          periodId: periodId ? parseInt(periodId) : null,
+          residenceId: body.residenceId,
+          periodId: body.periodId ?? null,
           category,
           amount: amount.toString(),
           approvalStatus: "pending",

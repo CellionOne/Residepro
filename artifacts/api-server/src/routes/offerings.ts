@@ -1,36 +1,43 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { offeringsTable, residencesTable } from "@workspace/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { offeringsTable, residencesTable, insertOfferingSchema } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
+
+const updateOfferingSchema = insertOfferingSchema.partial();
+
+const fmt = (r: Record<string, unknown>) => ({
+  ...r,
+  unitPricePlaceholder: r.unitPricePlaceholder ? parseFloat(r.unitPricePlaceholder as string) : null,
+});
+
+const offeringSelect = {
+  id: offeringsTable.id,
+  name: offeringsTable.name,
+  residenceId: offeringsTable.residenceId,
+  residenceName: residencesTable.name,
+  totalBedSpacesAvailable: offeringsTable.totalBedSpacesAvailable,
+  excoQuota: offeringsTable.excoQuota,
+  publicQuota: offeringsTable.publicQuota,
+  bedsPerRoomRef: offeringsTable.bedsPerRoomRef,
+  unitPricePlaceholder: offeringsTable.unitPricePlaceholder,
+  status: offeringsTable.status,
+  openingDate: offeringsTable.openingDate,
+  closingDate: offeringsTable.closingDate,
+  notes: offeringsTable.notes,
+  createdAt: offeringsTable.createdAt,
+  updatedAt: offeringsTable.updatedAt,
+};
 
 router.get("/offerings", async (req, res): Promise<void> => {
   try {
     const rows = await db
-      .select({
-        id: offeringsTable.id,
-        name: offeringsTable.name,
-        residenceId: offeringsTable.residenceId,
-        residenceName: residencesTable.name,
-        totalBedSpacesAvailable: offeringsTable.totalBedSpacesAvailable,
-        excoQuota: offeringsTable.excoQuota,
-        publicQuota: offeringsTable.publicQuota,
-        bedsPerRoomRef: offeringsTable.bedsPerRoomRef,
-        unitPricePlaceholder: offeringsTable.unitPricePlaceholder,
-        status: offeringsTable.status,
-        openingDate: offeringsTable.openingDate,
-        closingDate: offeringsTable.closingDate,
-        notes: offeringsTable.notes,
-        createdAt: offeringsTable.createdAt,
-        updatedAt: offeringsTable.updatedAt,
-      })
+      .select(offeringSelect)
       .from(offeringsTable)
       .leftJoin(residencesTable, eq(offeringsTable.residenceId, residencesTable.id));
-    res.json(rows.map(r => ({
-      ...r,
-      unitPricePlaceholder: r.unitPricePlaceholder ? parseFloat(r.unitPricePlaceholder) : null,
-    })));
+    res.json(rows.map(fmt));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -38,12 +45,11 @@ router.get("/offerings", async (req, res): Promise<void> => {
 });
 
 router.post("/offerings", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertOfferingSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(offeringsTable)
-      .values(req.body)
-      .returning();
-    res.status(201).json({ ...inserted[0], unitPricePlaceholder: inserted[0].unitPricePlaceholder ? parseFloat(inserted[0].unitPricePlaceholder) : null });
+    const inserted = await db.insert(offeringsTable).values(body).returning();
+    res.status(201).json(fmt(inserted[0]));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -51,26 +57,11 @@ router.post("/offerings", async (req, res): Promise<void> => {
 });
 
 router.get("/offerings/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db
-      .select({
-        id: offeringsTable.id,
-        name: offeringsTable.name,
-        residenceId: offeringsTable.residenceId,
-        residenceName: residencesTable.name,
-        totalBedSpacesAvailable: offeringsTable.totalBedSpacesAvailable,
-        excoQuota: offeringsTable.excoQuota,
-        publicQuota: offeringsTable.publicQuota,
-        bedsPerRoomRef: offeringsTable.bedsPerRoomRef,
-        unitPricePlaceholder: offeringsTable.unitPricePlaceholder,
-        status: offeringsTable.status,
-        openingDate: offeringsTable.openingDate,
-        closingDate: offeringsTable.closingDate,
-        notes: offeringsTable.notes,
-        createdAt: offeringsTable.createdAt,
-        updatedAt: offeringsTable.updatedAt,
-      })
+      .select(offeringSelect)
       .from(offeringsTable)
       .leftJoin(residencesTable, eq(offeringsTable.residenceId, residencesTable.id))
       .where(eq(offeringsTable.id, id));
@@ -78,8 +69,7 @@ router.get("/offerings/:id", async (req, res): Promise<void> => {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const r = rows[0];
-    res.json({ ...r, unitPricePlaceholder: r.unitPricePlaceholder ? parseFloat(r.unitPricePlaceholder) : null });
+    res.json(fmt(rows[0]));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -87,19 +77,21 @@ router.get("/offerings/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/offerings/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateOfferingSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(offeringsTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(offeringsTable.id, id))
       .returning();
     if (!updated.length) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const r = updated[0];
-    res.json({ ...r, unitPricePlaceholder: r.unitPricePlaceholder ? parseFloat(r.unitPricePlaceholder) : null });
+    res.json(fmt(updated[0]));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });

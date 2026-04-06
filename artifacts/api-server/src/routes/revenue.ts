@@ -1,23 +1,42 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   revenueRecordsTable,
   residencesTable,
   importBatchesTable,
+  insertRevenueRecordSchema,
 } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
-const fmt = (r: any) => ({ ...r, amount: r.amount ? parseFloat(r.amount) : 0 });
+const fmt = (r: Record<string, unknown>) => ({ ...r, amount: r.amount ? parseFloat(r.amount as string) : 0 });
+
+const revenueQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  periodId: z.coerce.number().optional(),
+  status: z.string().optional(),
+});
+
+const importSchema = z.object({
+  residenceId: z.number(),
+  periodId: z.number().nullable().optional(),
+  csvData: z.string().min(1),
+  fileName: z.string().optional(),
+});
+
+const updateRevenueSchema = insertRevenueRecordSchema.partial();
 
 router.get("/revenue", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, revenueQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId, periodId, status } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(revenueRecordsTable.residenceId, parseInt(residenceId as string)));
-    if (periodId) conditions.push(eq(revenueRecordsTable.periodId as any, parseInt(periodId as string)));
-    if (status) conditions.push(eq(revenueRecordsTable.status, status as string));
+    if (query.residenceId) conditions.push(eq(revenueRecordsTable.residenceId, query.residenceId));
+    if (query.periodId) conditions.push(eq(revenueRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
+    if (query.status) conditions.push(eq(revenueRecordsTable.status, query.status));
 
     const rows = await db
       .select({
@@ -48,11 +67,10 @@ router.get("/revenue", async (req, res): Promise<void> => {
 });
 
 router.post("/revenue", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertRevenueRecordSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(revenueRecordsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(revenueRecordsTable).values(body).returning();
     res.status(201).json(fmt(inserted[0]));
   } catch (err) {
     req.log.error(err);
@@ -61,11 +79,14 @@ router.post("/revenue", async (req, res): Promise<void> => {
 });
 
 router.patch("/revenue/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateRevenueSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(revenueRecordsTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(revenueRecordsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -80,8 +101,9 @@ router.patch("/revenue/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/revenue/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(revenueRecordsTable).where(eq(revenueRecordsTable.id, id));
     res.status(204).send();
   } catch (err) {
@@ -91,14 +113,15 @@ router.delete("/revenue/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/revenue/import", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, importSchema);
+  if (!body) return;
   try {
-    const { residenceId, periodId, csvData, fileName } = req.body;
-    const lines = (csvData as string).split("\n").filter((l) => l.trim());
+    const lines = body.csvData.split("\n").filter((l) => l.trim());
     const batch = await db
       .insert(importBatchesTable)
       .values({
         importType: "revenue",
-        fileName: fileName || "revenue.csv",
+        fileName: body.fileName || "revenue.csv",
         totalRows: lines.length - 1,
         successRows: 0,
         errorRows: 0,
@@ -118,8 +141,8 @@ router.post("/revenue/import", async (req, res): Promise<void> => {
         const amount = parseFloat(vals[headers.indexOf("amount")]?.trim() || "0");
         const recordDate = vals[headers.indexOf("date")]?.trim() || new Date().toISOString().split("T")[0];
         await db.insert(revenueRecordsTable).values({
-          residenceId: parseInt(residenceId),
-          periodId: periodId ? parseInt(periodId) : null,
+          residenceId: body.residenceId,
+          periodId: body.periodId ?? null,
           category,
           amount: amount.toString(),
           sourceType: "csv",

@@ -17,6 +17,7 @@ import {
   Calendar,
   ClipboardList,
   ShieldCheck,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ const adminNavItems = [
   { icon: PieChart, label: "Reports", href: "/reports" },
   { icon: BellRing, label: "Notices", href: "/notices" },
   { icon: ShieldCheck, label: "Audit", href: "/audit" },
+  { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
 export default function Sidebar() {

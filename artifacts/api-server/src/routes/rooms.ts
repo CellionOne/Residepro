@@ -1,20 +1,32 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
-import { roomsTable } from "@workspace/db/schema";
+import { roomsTable, insertRoomSchema } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
+const updateRoomSchema = insertRoomSchema.partial();
+
+const roomQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  floorId: z.coerce.number().optional(),
+  status: z.string().optional(),
+});
+
 router.get("/rooms", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, roomQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId, floorId, status } = req.query;
-    let query = db.select().from(roomsTable).$dynamic();
     const conditions = [];
-    if (residenceId) conditions.push(eq(roomsTable.residenceId, parseInt(residenceId as string)));
-    if (floorId) conditions.push(eq(roomsTable.floorId as any, parseInt(floorId as string)));
-    if (status) conditions.push(eq(roomsTable.status, status as string));
-    if (conditions.length) query = query.where(and(...conditions));
-    const rows = await query;
+    if (query.residenceId) conditions.push(eq(roomsTable.residenceId, query.residenceId));
+    if (query.floorId) conditions.push(eq(roomsTable.floorId as Parameters<typeof eq>[0], query.floorId));
+    if (query.status) conditions.push(eq(roomsTable.status, query.status));
+
+    let q = db.select().from(roomsTable).$dynamic();
+    if (conditions.length) q = q.where(and(...conditions));
+    const rows = await q;
     res.json(rows);
   } catch (err) {
     req.log.error(err);
@@ -23,11 +35,10 @@ router.get("/rooms", async (req, res): Promise<void> => {
 });
 
 router.post("/rooms", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertRoomSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(roomsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(roomsTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -36,8 +47,9 @@ router.post("/rooms", async (req, res): Promise<void> => {
 });
 
 router.get("/rooms/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db.select().from(roomsTable).where(eq(roomsTable.id, id));
     if (!rows.length) {
       res.status(404).json({ error: "Not found" });
@@ -51,11 +63,14 @@ router.get("/rooms/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/rooms/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateRoomSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(roomsTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(roomsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -70,8 +85,9 @@ router.patch("/rooms/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/rooms/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(roomsTable).where(eq(roomsTable.id, id));
     res.status(204).send();
   } catch (err) {

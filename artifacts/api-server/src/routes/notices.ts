@@ -1,9 +1,12 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { noticesTable } from "@workspace/db/schema";
+import { noticesTable, insertNoticeSchema } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
+
+const updateNoticeSchema = insertNoticeSchema.partial();
 
 router.get("/notices", async (req, res): Promise<void> => {
   try {
@@ -16,11 +19,10 @@ router.get("/notices", async (req, res): Promise<void> => {
 });
 
 router.post("/notices", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertNoticeSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(noticesTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(noticesTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -29,11 +31,14 @@ router.post("/notices", async (req, res): Promise<void> => {
 });
 
 router.patch("/notices/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateNoticeSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(noticesTable)
-      .set({ ...req.body, updatedAt: new Date() })
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(noticesTable.id, id))
       .returning();
     if (!updated.length) {
@@ -48,8 +53,9 @@ router.patch("/notices/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/notices/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(noticesTable).where(eq(noticesTable.id, id));
     res.status(204).send();
   } catch (err) {

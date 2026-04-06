@@ -1,17 +1,18 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { floorsTable } from "@workspace/db/schema";
-import { eq, and } from "drizzle-orm";
+import { floorsTable, insertFloorSchema } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
 
+const updateFloorSchema = insertFloorSchema.partial();
+
 router.get("/residences/:residenceId/floors", async (req, res): Promise<void> => {
+  const residenceId = validateIntParam(req, res, "residenceId");
+  if (!residenceId) return;
   try {
-    const residenceId = parseInt(req.params.residenceId);
-    const rows = await db
-      .select()
-      .from(floorsTable)
-      .where(eq(floorsTable.residenceId, residenceId));
+    const rows = await db.select().from(floorsTable).where(eq(floorsTable.residenceId, residenceId));
     res.json(rows);
   } catch (err) {
     req.log.error(err);
@@ -20,11 +21,14 @@ router.get("/residences/:residenceId/floors", async (req, res): Promise<void> =>
 });
 
 router.post("/residences/:residenceId/floors", async (req, res): Promise<void> => {
+  const residenceId = validateIntParam(req, res, "residenceId");
+  if (!residenceId) return;
+  const body = validateBody(req, res, insertFloorSchema);
+  if (!body) return;
   try {
-    const residenceId = parseInt(req.params.residenceId);
     const inserted = await db
       .insert(floorsTable)
-      .values({ ...req.body, residenceId })
+      .values({ ...body, residenceId })
       .returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
@@ -34,11 +38,14 @@ router.post("/residences/:residenceId/floors", async (req, res): Promise<void> =
 });
 
 router.patch("/floors/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateFloorSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(floorsTable)
-      .set(req.body)
+      .set(body)
       .where(eq(floorsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -53,8 +60,9 @@ router.patch("/floors/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/floors/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(floorsTable).where(eq(floorsTable.id, id));
     res.status(204).send();
   } catch (err) {

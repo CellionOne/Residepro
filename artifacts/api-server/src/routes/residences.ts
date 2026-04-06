@@ -1,16 +1,20 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   residencesTable,
   floorsTable,
   roomsTable,
   bedSpacesTable,
-  auditLogsTable,
+  insertResidenceSchema,
   ownershipRecordsTable,
 } from "@workspace/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
+import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
+
+const updateResidenceSchema = insertResidenceSchema.partial();
 
 router.get("/residences", async (req, res): Promise<void> => {
   try {
@@ -23,8 +27,9 @@ router.get("/residences", async (req, res): Promise<void> => {
 });
 
 router.post("/residences", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertResidenceSchema);
+  if (!body) return;
   try {
-    const body = req.body;
     const totalBedSpaces = (body.totalRooms ?? 0) * (body.bedsPerRoom ?? 6);
     const inserted = await db
       .insert(residencesTable)
@@ -35,12 +40,6 @@ router.post("/residences", async (req, res): Promise<void> => {
         reservedBedSpaces: body.reservedBedSpaces ?? 0,
       })
       .returning();
-    await db.insert(auditLogsTable).values({
-      entityType: "residence",
-      entityId: String(inserted[0].id),
-      action: "create",
-      summary: `Created residence ${inserted[0].name}`,
-    });
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -49,8 +48,9 @@ router.post("/residences", async (req, res): Promise<void> => {
 });
 
 router.get("/residences/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db
       .select()
       .from(residencesTable)
@@ -67,9 +67,11 @@ router.get("/residences/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/residences/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateResidenceSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
-    const body = req.body;
     const updated = await db
       .update(residencesTable)
       .set({ ...body, updatedAt: new Date() })
@@ -79,12 +81,6 @@ router.patch("/residences/:id", async (req, res): Promise<void> => {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    await db.insert(auditLogsTable).values({
-      entityType: "residence",
-      entityId: String(id),
-      action: "update",
-      summary: `Updated residence ${updated[0].name}`,
-    });
     res.json(updated[0]);
   } catch (err) {
     req.log.error(err);
@@ -93,8 +89,9 @@ router.patch("/residences/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/residences/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     await db.delete(residencesTable).where(eq(residencesTable.id, id));
     res.status(204).send();
   } catch (err) {
@@ -104,8 +101,9 @@ router.delete("/residences/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/residences/:id/generate-inventory", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const residences = await db
       .select()
       .from(residencesTable)
@@ -122,11 +120,7 @@ router.post("/residences/:id/generate-inventory", async (req, res): Promise<void
     for (let f = 1; f <= r.numberOfFloors; f++) {
       const floor = await db
         .insert(floorsTable)
-        .values({
-          residenceId: r.id,
-          floorNumber: f,
-          name: `Floor ${f}`,
-        })
+        .values({ residenceId: r.id, floorNumber: f, name: `Floor ${f}` })
         .returning();
       floorsCreated++;
 
@@ -176,8 +170,9 @@ router.post("/residences/:id/generate-inventory", async (req, res): Promise<void
 });
 
 router.get("/residences/:id/stats", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const residences = await db
       .select()
       .from(residencesTable)
@@ -187,7 +182,8 @@ router.get("/residences/:id/stats", async (req, res): Promise<void> => {
       return;
     }
     const r = residences[0];
-    const [totalBeds, occupied] = await Promise.all([
+
+    const [totalBeds, occupiedBeds] = await Promise.all([
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(bedSpacesTable)
@@ -195,12 +191,11 @@ router.get("/residences/:id/stats", async (req, res): Promise<void> => {
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(bedSpacesTable)
-        .where(
-          eq(bedSpacesTable.residenceId, id)
-        ),
+        .where(and(eq(bedSpacesTable.residenceId, id), eq(bedSpacesTable.status, "occupied"))),
     ]);
+
     const totalBedSpaces = totalBeds[0].count;
-    const occupiedCount = 0;
+    const occupiedCount = occupiedBeds[0].count;
 
     const ownership = await db
       .select({ total: sql<number>`coalesce(sum(bed_spaces_owned), 0)::int` })

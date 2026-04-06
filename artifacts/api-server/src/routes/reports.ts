@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   residencesTable,
@@ -12,12 +13,28 @@ import {
   financialPeriodsTable,
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { validateQuery } from "../lib/validate";
 
 const router = Router();
 
+const residenceFilterSchema = z.object({
+  residenceId: z.coerce.number().optional(),
+});
+
+const periodFilterSchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  periodId: z.coerce.number().optional(),
+});
+
+const occupancyFilterSchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  period: z.string().optional(),
+});
+
 router.get("/reports/residence-summary", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, residenceFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId } = req.query;
     const rows = await db
       .select({
         residenceId: residencesTable.id,
@@ -30,7 +47,7 @@ router.get("/reports/residence-summary", async (req, res): Promise<void> => {
         status: residencesTable.status,
       })
       .from(residencesTable)
-      .where(residenceId ? eq(residencesTable.id, parseInt(residenceId as string)) : undefined);
+      .where(query.residenceId ? eq(residencesTable.id, query.residenceId) : undefined);
     res.json(rows);
   } catch (err) {
     req.log.error(err);
@@ -39,8 +56,9 @@ router.get("/reports/residence-summary", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/bed-space-inventory", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, residenceFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId } = req.query;
     const rows = await db
       .select({
         bedSpaceId: bedSpacesTable.id,
@@ -55,8 +73,8 @@ router.get("/reports/bed-space-inventory", async (req, res): Promise<void> => {
       .from(bedSpacesTable)
       .leftJoin(residencesTable, eq(bedSpacesTable.residenceId, residencesTable.id))
       .leftJoin(roomsTable, eq(bedSpacesTable.roomId, roomsTable.id))
-      .where(residenceId ? eq(bedSpacesTable.residenceId, parseInt(residenceId as string)) : undefined);
-    res.json(rows.map(r => ({ ...r, roomNumber: r.roomNumber || "" })));
+      .where(query.residenceId ? eq(bedSpacesTable.residenceId, query.residenceId) : undefined);
+    res.json(rows.map((r) => ({ ...r, roomNumber: r.roomNumber || "" })));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -64,11 +82,12 @@ router.get("/reports/bed-space-inventory", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/occupancy", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, occupancyFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId, period } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(occupancySnapshotsTable.residenceId, parseInt(residenceId as string)));
-    if (period) conditions.push(eq(occupancySnapshotsTable.reportingPeriod, period as string));
+    if (query.residenceId) conditions.push(eq(occupancySnapshotsTable.residenceId, query.residenceId));
+    if (query.period) conditions.push(eq(occupancySnapshotsTable.reportingPeriod, query.period));
 
     const raw = await db
       .select({
@@ -102,8 +121,9 @@ router.get("/reports/occupancy", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/investor-ownership", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, residenceFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId } = req.query;
     const rows = await db
       .select({
         investorId: ownershipRecordsTable.investorId,
@@ -117,7 +137,7 @@ router.get("/reports/investor-ownership", async (req, res): Promise<void> => {
       .from(ownershipRecordsTable)
       .leftJoin(investorsTable, eq(ownershipRecordsTable.investorId, investorsTable.id))
       .leftJoin(residencesTable, eq(ownershipRecordsTable.residenceId, residencesTable.id))
-      .where(residenceId ? eq(ownershipRecordsTable.residenceId, parseInt(residenceId as string)) : undefined);
+      .where(query.residenceId ? eq(ownershipRecordsTable.residenceId, query.residenceId) : undefined);
 
     res.json(
       rows.map((r) => ({
@@ -134,11 +154,12 @@ router.get("/reports/investor-ownership", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/revenue", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, periodFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId, periodId } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(revenueRecordsTable.residenceId, parseInt(residenceId as string)));
-    if (periodId) conditions.push(eq(revenueRecordsTable.periodId as any, parseInt(periodId as string)));
+    if (query.residenceId) conditions.push(eq(revenueRecordsTable.residenceId, query.residenceId));
+    if (query.periodId) conditions.push(eq(revenueRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
 
     const rows = await db
       .select({
@@ -170,11 +191,12 @@ router.get("/reports/revenue", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/expense", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, periodFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId, periodId } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(expenseRecordsTable.residenceId, parseInt(residenceId as string)));
-    if (periodId) conditions.push(eq(expenseRecordsTable.periodId as any, parseInt(periodId as string)));
+    if (query.residenceId) conditions.push(eq(expenseRecordsTable.residenceId, query.residenceId));
+    if (query.periodId) conditions.push(eq(expenseRecordsTable.periodId as Parameters<typeof eq>[0], query.periodId));
 
     const rows = await db
       .select({
@@ -205,8 +227,21 @@ router.get("/reports/expense", async (req, res): Promise<void> => {
 });
 
 router.get("/reports/net-performance", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, periodFilterSchema);
+  if (!query) return;
   try {
-    const { residenceId, periodId } = req.query;
+    let whereClause;
+    if (query.residenceId && query.periodId) {
+      whereClause = and(
+        eq(financialPeriodsTable.residenceId, query.residenceId),
+        eq(financialPeriodsTable.id, query.periodId)
+      );
+    } else if (query.residenceId) {
+      whereClause = eq(financialPeriodsTable.residenceId, query.residenceId);
+    } else if (query.periodId) {
+      whereClause = eq(financialPeriodsTable.id, query.periodId);
+    }
+
     const periods = await db
       .select({
         id: financialPeriodsTable.id,
@@ -216,18 +251,7 @@ router.get("/reports/net-performance", async (req, res): Promise<void> => {
       })
       .from(financialPeriodsTable)
       .leftJoin(residencesTable, eq(financialPeriodsTable.residenceId, residencesTable.id))
-      .where(
-        residenceId && periodId
-          ? and(
-              eq(financialPeriodsTable.residenceId, parseInt(residenceId as string)),
-              eq(financialPeriodsTable.id, parseInt(periodId as string))
-            )
-          : residenceId
-          ? eq(financialPeriodsTable.residenceId, parseInt(residenceId as string))
-          : periodId
-          ? eq(financialPeriodsTable.id, parseInt(periodId as string))
-          : undefined
-      );
+      .where(whereClause);
 
     const result = await Promise.all(
       periods.map(async (p) => {

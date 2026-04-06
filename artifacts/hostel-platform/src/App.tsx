@@ -23,12 +23,19 @@ import Statements from "@/pages/admin/Statements";
 import Reports from "@/pages/admin/Reports";
 import Notices from "@/pages/admin/Notices";
 import Audit from "@/pages/admin/Audit";
+import Settings from "@/pages/admin/Settings";
+import InvestorDashboard from "@/pages/investor/InvestorDashboard";
 
 const queryClient = new QueryClient();
 
 const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const ADMIN_ROLES = ["super_admin", "university_admin", "property_manager", "finance_officer"];
+const AUDITOR_ROLES = [...ADMIN_ROLES, "auditor"];
+const INVESTOR_ROLES = ["investor"];
+const ALL_ROLES = [...AUDITOR_ROLES, "investor"];
 
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath)
@@ -57,10 +64,13 @@ function SignUpPage() {
 }
 
 function HomeRedirect() {
+  const { user } = useUser();
+  const role = (user?.publicMetadata as Record<string, unknown>)?.role as string | undefined;
+
   return (
     <>
       <Show when="signed-in">
-        <Redirect to="/dashboard" />
+        {role === "investor" ? <Redirect to="/investor/dashboard" /> : <Redirect to="/dashboard" />}
       </Show>
       <Show when="signed-out">
         <Landing />
@@ -69,14 +79,51 @@ function HomeRedirect() {
   );
 }
 
-function AdminRoute({ component: Component }: { component: React.ComponentType }) {
+/**
+ * Guards a route: user must be signed in AND have one of the allowed roles.
+ * In development, if no role is set, access is granted (mirrors backend behaviour).
+ */
+function RoleGuard({
+  component: Component,
+  allowedRoles,
+}: {
+  component: React.ComponentType;
+  allowedRoles: string[];
+}) {
+  const { user, isLoaded } = useUser();
+
   return (
     <>
-      <Show when="signed-in">
-        <Component />
-      </Show>
       <Show when="signed-out">
         <Redirect to="/" />
+      </Show>
+      <Show when="signed-in">
+        {isLoaded && (() => {
+          const role = (user?.publicMetadata as Record<string, unknown>)?.role as string | undefined;
+          const isDev = import.meta.env.DEV;
+
+          if (!role && isDev) {
+            return <Component />;
+          }
+
+          if (role && allowedRoles.includes(role)) {
+            return <Component />;
+          }
+
+          if (!role && !isDev) {
+            return (
+              <div className="flex justify-center items-center min-h-screen">
+                <p className="text-gray-500">Your account has no role assigned. Contact your administrator.</p>
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex justify-center items-center min-h-screen">
+              <p className="text-gray-500">You do not have permission to access this page.</p>
+            </div>
+          );
+        })()}
       </Show>
     </>
   );
@@ -118,23 +165,64 @@ function ClerkProviderWithRoutes() {
           <Route path="/sign-in/*?" component={SignInPage} />
           <Route path="/sign-up/*?" component={SignUpPage} />
 
-          <Route path="/dashboard"><AdminRoute component={Dashboard} /></Route>
-          <Route path="/residences"><AdminRoute component={Residences} /></Route>
-          <Route path="/residences/:id"><AdminRoute component={ResidenceDetail} /></Route>
-          <Route path="/rooms"><AdminRoute component={Rooms} /></Route>
-          <Route path="/bed-spaces"><AdminRoute component={BedSpaces} /></Route>
-          <Route path="/investors"><AdminRoute component={Investors} /></Route>
-          <Route path="/investors/:id"><AdminRoute component={InvestorDetail} /></Route>
-          <Route path="/offerings"><AdminRoute component={Offerings} /></Route>
-          <Route path="/ownership"><AdminRoute component={Ownership} /></Route>
-          <Route path="/occupancy"><AdminRoute component={Occupancy} /></Route>
-          <Route path="/revenue"><AdminRoute component={Revenue} /></Route>
-          <Route path="/expenses"><AdminRoute component={Expenses} /></Route>
-          <Route path="/periods"><AdminRoute component={Periods} /></Route>
-          <Route path="/statements"><AdminRoute component={Statements} /></Route>
-          <Route path="/reports"><AdminRoute component={Reports} /></Route>
-          <Route path="/notices"><AdminRoute component={Notices} /></Route>
-          <Route path="/audit"><AdminRoute component={Audit} /></Route>
+          <Route path="/dashboard">
+            <RoleGuard component={Dashboard} allowedRoles={AUDITOR_ROLES} />
+          </Route>
+          <Route path="/residences">
+            <RoleGuard component={Residences} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/residences/:id">
+            <RoleGuard component={ResidenceDetail} allowedRoles={AUDITOR_ROLES} />
+          </Route>
+          <Route path="/rooms">
+            <RoleGuard component={Rooms} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/bed-spaces">
+            <RoleGuard component={BedSpaces} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/investors">
+            <RoleGuard component={Investors} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/investors/:id">
+            <RoleGuard component={InvestorDetail} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/offerings">
+            <RoleGuard component={Offerings} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/ownership">
+            <RoleGuard component={Ownership} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/occupancy">
+            <RoleGuard component={Occupancy} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/revenue">
+            <RoleGuard component={Revenue} allowedRoles={["super_admin", "university_admin", "finance_officer"]} />
+          </Route>
+          <Route path="/expenses">
+            <RoleGuard component={Expenses} allowedRoles={["super_admin", "university_admin", "finance_officer", "property_manager"]} />
+          </Route>
+          <Route path="/periods">
+            <RoleGuard component={Periods} allowedRoles={["super_admin", "university_admin", "finance_officer"]} />
+          </Route>
+          <Route path="/statements">
+            <RoleGuard component={Statements} allowedRoles={["super_admin", "university_admin", "finance_officer"]} />
+          </Route>
+          <Route path="/reports">
+            <RoleGuard component={Reports} allowedRoles={AUDITOR_ROLES} />
+          </Route>
+          <Route path="/notices">
+            <RoleGuard component={Notices} allowedRoles={ADMIN_ROLES} />
+          </Route>
+          <Route path="/audit">
+            <RoleGuard component={Audit} allowedRoles={["super_admin", "auditor"]} />
+          </Route>
+          <Route path="/settings">
+            <RoleGuard component={Settings} allowedRoles={ALL_ROLES} />
+          </Route>
+
+          <Route path="/investor/dashboard">
+            <RoleGuard component={InvestorDashboard} allowedRoles={INVESTOR_ROLES} />
+          </Route>
 
           <Route component={NotFound} />
         </Switch>

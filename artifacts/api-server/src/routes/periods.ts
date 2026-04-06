@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   financialPeriodsTable,
@@ -7,33 +8,40 @@ import {
   expenseRecordsTable,
   occupancySnapshotsTable,
   bedSpacesTable,
+  insertFinancialPeriodSchema,
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
+const updatePeriodSchema = insertFinancialPeriodSchema.partial();
+
+const periodQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+});
+
+const periodSelect = {
+  id: financialPeriodsTable.id,
+  residenceId: financialPeriodsTable.residenceId,
+  residenceName: residencesTable.name,
+  periodLabel: financialPeriodsTable.periodLabel,
+  startDate: financialPeriodsTable.startDate,
+  endDate: financialPeriodsTable.endDate,
+  status: financialPeriodsTable.status,
+  notes: financialPeriodsTable.notes,
+  createdAt: financialPeriodsTable.createdAt,
+};
+
 router.get("/periods", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, periodQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId } = req.query;
     const rows = await db
-      .select({
-        id: financialPeriodsTable.id,
-        residenceId: financialPeriodsTable.residenceId,
-        residenceName: residencesTable.name,
-        periodLabel: financialPeriodsTable.periodLabel,
-        startDate: financialPeriodsTable.startDate,
-        endDate: financialPeriodsTable.endDate,
-        status: financialPeriodsTable.status,
-        notes: financialPeriodsTable.notes,
-        createdAt: financialPeriodsTable.createdAt,
-      })
+      .select(periodSelect)
       .from(financialPeriodsTable)
       .leftJoin(residencesTable, eq(financialPeriodsTable.residenceId, residencesTable.id))
-      .where(
-        residenceId
-          ? eq(financialPeriodsTable.residenceId, parseInt(residenceId as string))
-          : undefined
-      );
+      .where(query.residenceId ? eq(financialPeriodsTable.residenceId, query.residenceId) : undefined);
     res.json(rows);
   } catch (err) {
     req.log.error(err);
@@ -42,11 +50,10 @@ router.get("/periods", async (req, res): Promise<void> => {
 });
 
 router.post("/periods", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertFinancialPeriodSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(financialPeriodsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(financialPeriodsTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -55,20 +62,11 @@ router.post("/periods", async (req, res): Promise<void> => {
 });
 
 router.get("/periods/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db
-      .select({
-        id: financialPeriodsTable.id,
-        residenceId: financialPeriodsTable.residenceId,
-        residenceName: residencesTable.name,
-        periodLabel: financialPeriodsTable.periodLabel,
-        startDate: financialPeriodsTable.startDate,
-        endDate: financialPeriodsTable.endDate,
-        status: financialPeriodsTable.status,
-        notes: financialPeriodsTable.notes,
-        createdAt: financialPeriodsTable.createdAt,
-      })
+      .select(periodSelect)
       .from(financialPeriodsTable)
       .leftJoin(residencesTable, eq(financialPeriodsTable.residenceId, residencesTable.id))
       .where(eq(financialPeriodsTable.id, id));
@@ -84,11 +82,14 @@ router.get("/periods/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/periods/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updatePeriodSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(financialPeriodsTable)
-      .set(req.body)
+      .set(body)
       .where(eq(financialPeriodsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -103,8 +104,9 @@ router.patch("/periods/:id", async (req, res): Promise<void> => {
 });
 
 router.get("/periods/:id/summary", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const period = await db
       .select({
         id: financialPeriodsTable.id,
@@ -129,12 +131,7 @@ router.get("/periods/:id/summary", async (req, res): Promise<void> => {
       db
         .select({ total: sql<string>`coalesce(sum(amount), 0)` })
         .from(expenseRecordsTable)
-        .where(
-          and(
-            eq(expenseRecordsTable.periodId, id),
-            eq(expenseRecordsTable.approvalStatus, "approved")
-          )
-        ),
+        .where(and(eq(expenseRecordsTable.periodId, id), eq(expenseRecordsTable.approvalStatus, "approved"))),
     ]);
 
     const grossRevenue = parseFloat(revResult[0].total);

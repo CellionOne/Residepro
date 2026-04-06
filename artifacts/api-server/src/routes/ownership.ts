@@ -1,26 +1,37 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   ownershipRecordsTable,
   investorsTable,
   residencesTable,
+  insertOwnershipRecordSchema,
 } from "@workspace/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
-const formatOwnership = (r: any) => ({
+const ownershipQuerySchema = z.object({
+  investorId: z.coerce.number().optional(),
+  residenceId: z.coerce.number().optional(),
+});
+
+const updateOwnershipSchema = insertOwnershipRecordSchema.partial();
+
+const formatOwnership = (r: Record<string, unknown>) => ({
   ...r,
-  amount: r.amount ? parseFloat(r.amount) : null,
-  roomEquivalentOwned: r.bedSpacesOwned / 6,
+  amount: r.amount ? parseFloat(r.amount as string) : null,
+  roomEquivalentOwned: (r.bedSpacesOwned as number) / 6,
 });
 
 router.get("/ownership", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, ownershipQuerySchema);
+  if (!query) return;
   try {
-    const { investorId, residenceId } = req.query;
     const conditions = [];
-    if (investorId) conditions.push(eq(ownershipRecordsTable.investorId, parseInt(investorId as string)));
-    if (residenceId) conditions.push(eq(ownershipRecordsTable.residenceId, parseInt(residenceId as string)));
+    if (query.investorId) conditions.push(eq(ownershipRecordsTable.investorId, query.investorId));
+    if (query.residenceId) conditions.push(eq(ownershipRecordsTable.residenceId, query.residenceId));
 
     const rows = await db
       .select({
@@ -51,11 +62,10 @@ router.get("/ownership", async (req, res): Promise<void> => {
 });
 
 router.post("/ownership", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertOwnershipRecordSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(ownershipRecordsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(ownershipRecordsTable).values(body).returning();
     res.status(201).json(formatOwnership(inserted[0]));
   } catch (err) {
     req.log.error(err);
@@ -64,8 +74,9 @@ router.post("/ownership", async (req, res): Promise<void> => {
 });
 
 router.get("/ownership/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db
       .select()
       .from(ownershipRecordsTable)
@@ -82,11 +93,14 @@ router.get("/ownership/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/ownership/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateOwnershipSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(ownershipRecordsTable)
-      .set(req.body)
+      .set(body)
       .where(eq(ownershipRecordsTable.id, id))
       .returning();
     if (!updated.length) {

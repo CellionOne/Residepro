@@ -1,20 +1,38 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   occupancySnapshotsTable,
   importBatchesTable,
   residencesTable,
+  insertOccupancySnapshotSchema,
 } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
+const updateOccupancySchema = insertOccupancySnapshotSchema.partial();
+
+const occupancyQuerySchema = z.object({
+  residenceId: z.coerce.number().optional(),
+  period: z.string().optional(),
+});
+
+const importSchema = z.object({
+  residenceId: z.number(),
+  reportingPeriod: z.string().optional(),
+  csvData: z.string().min(1),
+  fileName: z.string().optional(),
+});
+
 router.get("/occupancy", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, occupancyQuerySchema);
+  if (!query) return;
   try {
-    const { residenceId, period } = req.query;
     const conditions = [];
-    if (residenceId) conditions.push(eq(occupancySnapshotsTable.residenceId, parseInt(residenceId as string)));
-    if (period) conditions.push(eq(occupancySnapshotsTable.reportingPeriod, period as string));
+    if (query.residenceId) conditions.push(eq(occupancySnapshotsTable.residenceId, query.residenceId));
+    if (query.period) conditions.push(eq(occupancySnapshotsTable.reportingPeriod, query.period));
 
     const rows = await db
       .select({
@@ -44,11 +62,10 @@ router.get("/occupancy", async (req, res): Promise<void> => {
 });
 
 router.post("/occupancy", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, insertOccupancySnapshotSchema);
+  if (!body) return;
   try {
-    const inserted = await db
-      .insert(occupancySnapshotsTable)
-      .values(req.body)
-      .returning();
+    const inserted = await db.insert(occupancySnapshotsTable).values(body).returning();
     res.status(201).json(inserted[0]);
   } catch (err) {
     req.log.error(err);
@@ -57,11 +74,14 @@ router.post("/occupancy", async (req, res): Promise<void> => {
 });
 
 router.patch("/occupancy/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateOccupancySchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(occupancySnapshotsTable)
-      .set(req.body)
+      .set(body)
       .where(eq(occupancySnapshotsTable.id, id))
       .returning();
     if (!updated.length) {
@@ -76,14 +96,15 @@ router.patch("/occupancy/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/occupancy/import", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, importSchema);
+  if (!body) return;
   try {
-    const { residenceId, periodId, reportingPeriod, csvData, fileName } = req.body;
-    const lines = (csvData as string).split("\n").filter((l) => l.trim());
+    const lines = body.csvData.split("\n").filter((l) => l.trim());
     const batch = await db
       .insert(importBatchesTable)
       .values({
         importType: "occupancy",
-        fileName: fileName || "upload.csv",
+        fileName: body.fileName || "upload.csv",
         totalRows: lines.length - 1,
         successRows: 0,
         errorRows: 0,
@@ -91,20 +112,19 @@ router.post("/occupancy/import", async (req, res): Promise<void> => {
       })
       .returning();
     const batchId = batch[0].id;
-
     let success = 0;
     let errors = 0;
     const errorMessages: string[] = [];
-
     const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+
     for (let i = 1; i < lines.length; i++) {
       const vals = lines[i].split(",");
       try {
-        const period = reportingPeriod || vals[headers.indexOf("period")]?.trim();
+        const period = body.reportingPeriod || vals[headers.indexOf("period")]?.trim();
         const occupied = parseInt(vals[headers.indexOf("occupied")] || "0");
         const vacant = parseInt(vals[headers.indexOf("vacant")] || "0");
         await db.insert(occupancySnapshotsTable).values({
-          residenceId: parseInt(residenceId),
+          residenceId: body.residenceId,
           reportingPeriod: period || "unknown",
           occupiedFlag: occupied > 0,
           occupiedCount: occupied,
@@ -124,13 +144,7 @@ router.post("/occupancy/import", async (req, res): Promise<void> => {
       .set({ successRows: success, errorRows: errors, status: "completed" })
       .where(eq(importBatchesTable.id, batchId));
 
-    res.json({
-      batchId,
-      totalRows: lines.length - 1,
-      successRows: success,
-      errorRows: errors,
-      errors: errorMessages,
-    });
+    res.json({ batchId, totalRows: lines.length - 1, successRows: success, errorRows: errors, errors: errorMessages });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });

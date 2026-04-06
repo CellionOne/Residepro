@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod/v4";
 import { db } from "@workspace/db";
 import {
   investorStatementsTable,
@@ -9,51 +10,70 @@ import {
   revenueRecordsTable,
   expenseRecordsTable,
   bedSpacesTable,
+  insertInvestorStatementSchema,
 } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { validateBody, validateIntParam, validateQuery } from "../lib/validate";
 
 const router = Router();
 
-const fmtStatement = (r: any) => ({
-  ...r,
-  roomEquivalentOwned: r.roomEquivalentOwned ? parseFloat(r.roomEquivalentOwned) : 0,
-  ownershipSharePercent: r.ownershipSharePercent ? parseFloat(r.ownershipSharePercent) : 0,
-  occupancyRate: r.occupancyRate ? parseFloat(r.occupancyRate) : 0,
-  grossRevenue: r.grossRevenue ? parseFloat(r.grossRevenue) : 0,
-  totalDeductions: r.totalDeductions ? parseFloat(r.totalDeductions) : 0,
-  netDistributable: r.netDistributable ? parseFloat(r.netDistributable) : 0,
-  investorAmount: r.investorAmount ? parseFloat(r.investorAmount) : 0,
+const updateStatementSchema = insertInvestorStatementSchema.partial();
+
+const statementQuerySchema = z.object({
+  investorId: z.coerce.number().optional(),
+  periodId: z.coerce.number().optional(),
+  residenceId: z.coerce.number().optional(),
 });
 
+const generateStatementSchema = z.object({
+  periodId: z.number(),
+  residenceId: z.number(),
+  investorId: z.number().optional(),
+});
+
+const fmtStatement = (r: Record<string, unknown>) => ({
+  ...r,
+  roomEquivalentOwned: r.roomEquivalentOwned ? parseFloat(r.roomEquivalentOwned as string) : 0,
+  ownershipSharePercent: r.ownershipSharePercent ? parseFloat(r.ownershipSharePercent as string) : 0,
+  occupancyRate: r.occupancyRate ? parseFloat(r.occupancyRate as string) : 0,
+  grossRevenue: r.grossRevenue ? parseFloat(r.grossRevenue as string) : 0,
+  totalDeductions: r.totalDeductions ? parseFloat(r.totalDeductions as string) : 0,
+  netDistributable: r.netDistributable ? parseFloat(r.netDistributable as string) : 0,
+  investorAmount: r.investorAmount ? parseFloat(r.investorAmount as string) : 0,
+});
+
+const statementSelect = {
+  id: investorStatementsTable.id,
+  investorId: investorStatementsTable.investorId,
+  investorName: investorsTable.fullName,
+  residenceId: investorStatementsTable.residenceId,
+  residenceName: residencesTable.name,
+  periodId: investorStatementsTable.periodId,
+  periodLabel: financialPeriodsTable.periodLabel,
+  bedSpacesOwned: investorStatementsTable.bedSpacesOwned,
+  roomEquivalentOwned: investorStatementsTable.roomEquivalentOwned,
+  ownershipSharePercent: investorStatementsTable.ownershipSharePercent,
+  occupancyRate: investorStatementsTable.occupancyRate,
+  grossRevenue: investorStatementsTable.grossRevenue,
+  totalDeductions: investorStatementsTable.totalDeductions,
+  netDistributable: investorStatementsTable.netDistributable,
+  investorAmount: investorStatementsTable.investorAmount,
+  status: investorStatementsTable.status,
+  generatedAt: investorStatementsTable.generatedAt,
+  notes: investorStatementsTable.notes,
+};
+
 router.get("/statements", async (req, res): Promise<void> => {
+  const query = validateQuery(req, res, statementQuerySchema);
+  if (!query) return;
   try {
-    const { investorId, periodId, residenceId } = req.query;
     const conditions = [];
-    if (investorId) conditions.push(eq(investorStatementsTable.investorId, parseInt(investorId as string)));
-    if (periodId) conditions.push(eq(investorStatementsTable.periodId, parseInt(periodId as string)));
-    if (residenceId) conditions.push(eq(investorStatementsTable.residenceId, parseInt(residenceId as string)));
+    if (query.investorId) conditions.push(eq(investorStatementsTable.investorId, query.investorId));
+    if (query.periodId) conditions.push(eq(investorStatementsTable.periodId, query.periodId));
+    if (query.residenceId) conditions.push(eq(investorStatementsTable.residenceId, query.residenceId));
 
     const rows = await db
-      .select({
-        id: investorStatementsTable.id,
-        investorId: investorStatementsTable.investorId,
-        investorName: investorsTable.fullName,
-        residenceId: investorStatementsTable.residenceId,
-        residenceName: residencesTable.name,
-        periodId: investorStatementsTable.periodId,
-        periodLabel: financialPeriodsTable.periodLabel,
-        bedSpacesOwned: investorStatementsTable.bedSpacesOwned,
-        roomEquivalentOwned: investorStatementsTable.roomEquivalentOwned,
-        ownershipSharePercent: investorStatementsTable.ownershipSharePercent,
-        occupancyRate: investorStatementsTable.occupancyRate,
-        grossRevenue: investorStatementsTable.grossRevenue,
-        totalDeductions: investorStatementsTable.totalDeductions,
-        netDistributable: investorStatementsTable.netDistributable,
-        investorAmount: investorStatementsTable.investorAmount,
-        status: investorStatementsTable.status,
-        generatedAt: investorStatementsTable.generatedAt,
-        notes: investorStatementsTable.notes,
-      })
+      .select(statementSelect)
       .from(investorStatementsTable)
       .leftJoin(investorsTable, eq(investorStatementsTable.investorId, investorsTable.id))
       .leftJoin(residencesTable, eq(investorStatementsTable.residenceId, residencesTable.id))
@@ -68,13 +88,12 @@ router.get("/statements", async (req, res): Promise<void> => {
 });
 
 router.post("/statements", async (req, res): Promise<void> => {
+  const body = validateBody(req, res, generateStatementSchema);
+  if (!body) return;
   try {
-    const { periodId, residenceId, investorId } = req.body;
+    const { periodId, residenceId, investorId } = body;
 
-    const period = await db
-      .select()
-      .from(financialPeriodsTable)
-      .where(eq(financialPeriodsTable.id, periodId));
+    const period = await db.select().from(financialPeriodsTable).where(eq(financialPeriodsTable.id, periodId));
     if (!period.length) {
       res.status(404).json({ error: "Period not found" });
       return;
@@ -107,7 +126,7 @@ router.post("/statements", async (req, res): Promise<void> => {
       .where(and(eq(bedSpacesTable.residenceId, residenceId), eq(bedSpacesTable.isSaleable, true)));
     const totalSaleableBeds = totalSaleable[0].count || 1;
 
-    let ownerships = await db
+    const ownerships = await db
       .select()
       .from(ownershipRecordsTable)
       .where(
@@ -150,29 +169,11 @@ router.post("/statements", async (req, res): Promise<void> => {
 });
 
 router.get("/statements/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
   try {
-    const id = parseInt(req.params.id);
     const rows = await db
-      .select({
-        id: investorStatementsTable.id,
-        investorId: investorStatementsTable.investorId,
-        investorName: investorsTable.fullName,
-        residenceId: investorStatementsTable.residenceId,
-        residenceName: residencesTable.name,
-        periodId: investorStatementsTable.periodId,
-        periodLabel: financialPeriodsTable.periodLabel,
-        bedSpacesOwned: investorStatementsTable.bedSpacesOwned,
-        roomEquivalentOwned: investorStatementsTable.roomEquivalentOwned,
-        ownershipSharePercent: investorStatementsTable.ownershipSharePercent,
-        occupancyRate: investorStatementsTable.occupancyRate,
-        grossRevenue: investorStatementsTable.grossRevenue,
-        totalDeductions: investorStatementsTable.totalDeductions,
-        netDistributable: investorStatementsTable.netDistributable,
-        investorAmount: investorStatementsTable.investorAmount,
-        status: investorStatementsTable.status,
-        generatedAt: investorStatementsTable.generatedAt,
-        notes: investorStatementsTable.notes,
-      })
+      .select(statementSelect)
       .from(investorStatementsTable)
       .leftJoin(investorsTable, eq(investorStatementsTable.investorId, investorsTable.id))
       .leftJoin(residencesTable, eq(investorStatementsTable.residenceId, residencesTable.id))
@@ -190,11 +191,14 @@ router.get("/statements/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/statements/:id", async (req, res): Promise<void> => {
+  const id = validateIntParam(req, res, "id");
+  if (!id) return;
+  const body = validateBody(req, res, updateStatementSchema);
+  if (!body) return;
   try {
-    const id = parseInt(req.params.id);
     const updated = await db
       .update(investorStatementsTable)
-      .set(req.body)
+      .set(body)
       .where(eq(investorStatementsTable.id, id))
       .returning();
     if (!updated.length) {
