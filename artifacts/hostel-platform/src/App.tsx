@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@workspace/replit-auth-web";
+import { useGetMyRegistration } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/admin/Dashboard";
@@ -61,6 +62,41 @@ function InvestorRegisterGuard() {
   if (isLoading) return null;
   if (!isAuthenticated) { login(); return null; }
   return <InvestorRegister />;
+}
+
+/**
+ * Wraps investor portal pages (dashboard, portfolio, marketplace, etc.).
+ * If the user's KYC registration is not "verified", redirects them to
+ * the InvestorRegister page which shows the appropriate status screen.
+ */
+function InvestorKycGuard({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading, isAuthenticated, login } = useAuth();
+
+  const isInvestor = user?.role === "investor";
+  const { data: registration, isLoading: kycLoading, error: kycError } = useGetMyRegistration({
+    query: { enabled: isAuthenticated && isInvestor, retry: false },
+  });
+
+  if (isLoading) return null;
+  if (!isAuthenticated) { login(); return null; }
+
+  if (!isInvestor) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <p className="text-gray-500">You do not have permission to access this page.</p>
+      </div>
+    );
+  }
+
+  if (kycLoading) return null;
+
+  // No registration found (404) or status is not "verified" → redirect to register
+  const kycStatus = registration?.kycStatus;
+  if (kycError || !registration || kycStatus !== "verified") {
+    return <Redirect to="/investor/register" />;
+  }
+
+  return <Component />;
 }
 
 function RoleGuard({
@@ -161,22 +197,22 @@ function AppRoutes() {
       </Route>
 
       <Route path="/investor/dashboard">
-        <RoleGuard component={InvestorDashboard} allowedRoles={INVESTOR_ROLES} />
+        <InvestorKycGuard component={InvestorDashboard} />
       </Route>
       <Route path="/investor/portfolio">
-        <RoleGuard component={InvestorPortfolio} allowedRoles={INVESTOR_ROLES} />
+        <InvestorKycGuard component={InvestorPortfolio} />
       </Route>
       <Route path="/investor/statements">
-        <RoleGuard component={InvestorStatements} allowedRoles={INVESTOR_ROLES} />
+        <InvestorKycGuard component={InvestorStatements} />
       </Route>
       <Route path="/investor/register">
         <InvestorRegisterGuard />
       </Route>
       <Route path="/investor/marketplace">
-        <RoleGuard component={InvestorMarketplace} allowedRoles={INVESTOR_ROLES} />
+        <InvestorKycGuard component={InvestorMarketplace} />
       </Route>
       <Route path="/investor/marketplace/:id">
-        <RoleGuard component={InvestorOfferingDetail} allowedRoles={INVESTOR_ROLES} />
+        <InvestorKycGuard component={InvestorOfferingDetail} />
       </Route>
 
       <Route path="/kyc-applications">

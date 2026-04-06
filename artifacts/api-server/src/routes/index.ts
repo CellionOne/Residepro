@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import {
   requireAuth,
   requireRoles,
@@ -8,6 +8,9 @@ import {
   ALL_STAFF_ROLES,
   ALL_ROLES,
 } from "../middlewares/authMiddleware";
+import { db } from "@workspace/db";
+import { investorRegistrationsTable } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import storageRouter from "./storage";
@@ -65,6 +68,30 @@ router.use("/notices",     requireRoles(...ADMIN_ROLES));
 router.use("/audit",       requireRoles(ROLES.SUPER_ADMIN, ROLES.AUDITOR));
 router.use("/reports",     requireRoles(...ALL_STAFF_ROLES));
 router.use("/investor",    requireRoles(ROLES.INVESTOR));
+// KYC verification gate: investor portal routes require a verified KYC registration.
+// Exemptions: POST /investor/register (submit KYC) and GET /investor/me/registration (check status).
+router.use("/investor", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  const cleanPath = req.path.split("?")[0].replace(/\/$/, "");
+  const isKycExempt =
+    (req.method === "POST" && cleanPath === "/register") ||
+    (req.method === "GET" && cleanPath === "/me/registration");
+  if (isKycExempt) { next(); return; }
+
+  try {
+    const rows = await db
+      .select({ kycStatus: investorRegistrationsTable.kycStatus })
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
+      .limit(1);
+    if (!rows.length || rows[0].kycStatus !== "verified") {
+      res.status(403).json({ error: "KYC verification required. Please complete your identity verification to access the investor portal." });
+      return;
+    }
+    next();
+  } catch {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 router.use("/users",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMIN));
 // GET /settings/payment-plans is readable by all authenticated users (needed for offerings display)
 // All other /settings routes are restricted to admin/finance roles
@@ -77,6 +104,23 @@ router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMI
 // KYC admin endpoints restricted to admin roles; investor self-service endpoints are role-guarded inline
 router.use("/kyc",         requireRoles(...ADMIN_ROLES));
 router.use("/marketplace", requireRoles(ROLES.INVESTOR));
+// Marketplace also requires verified KYC
+router.use("/marketplace", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const rows = await db
+      .select({ kycStatus: investorRegistrationsTable.kycStatus })
+      .from(investorRegistrationsTable)
+      .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
+      .limit(1);
+    if (!rows.length || rows[0].kycStatus !== "verified") {
+      res.status(403).json({ error: "KYC verification required to access the investment marketplace." });
+      return;
+    }
+    next();
+  } catch {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 // Sub-routers mounted without path prefix to receive the full path for their own matching
 router.use(dashboardRouter);

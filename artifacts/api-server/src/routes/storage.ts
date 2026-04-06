@@ -5,7 +5,10 @@ import {
   RequestUploadUrlResponse,
 } from "@workspace/api-zod";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
-import { ObjectPermission } from "../lib/objectAcl";
+import { db } from "@workspace/db";
+import { investorRegistrationsTable } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
+import { ADMIN_ROLES } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -14,10 +17,16 @@ const objectStorageService = new ObjectStorageService();
  * POST /storage/uploads/request-url
  *
  * Request a presigned URL for file upload.
+ * Requires authentication — unauthenticated users cannot mint upload URLs.
  * The client sends JSON metadata (name, size, contentType) — NOT the file.
  * Then uploads the file directly to the returned presigned URL.
  */
 router.post("/storage/uploads/request-url", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
   const parsed = RequestUploadUrlBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Missing or invalid required fields" });
@@ -80,22 +89,44 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
 /**
  * GET /storage/objects/*
  *
- * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
+ * Serve private object entities from PRIVATE_OBJECT_DIR.
+ * Access control: authenticated users may only retrieve their own documents,
+ * unless they hold an admin role (super_admin, university_admin, property_manager).
+ *
+ * For KYC documents: the path stored in investor_registrations.id_document_path
+ * must match the requested path and belong to the requesting user — or the
+ * requester must be an admin.
  */
 router.get("/storage/objects/*path", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
   try {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
     const objectPath = `/objects/${wildcardPath}`;
-    const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
 
-    if (!req.isAuthenticated()) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
+    const userRole = req.user?.role ?? "";
+    const isAdmin = (ADMIN_ROLES as readonly string[]).includes(userRole);
+
+    if (!isAdmin) {
+      // Non-admin users may only access their own KYC document.
+      // Look up whether this objectPath belongs to the requesting user.
+      const registrationRows = await db
+        .select({ replitUserId: investorRegistrationsTable.replitUserId })
+        .from(investorRegistrationsTable)
+        .where(eq(investorRegistrationsTable.idDocumentPath, objectPath))
+        .limit(1);
+
+      if (!registrationRows.length || registrationRows[0].replitUserId !== req.user.id) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
     }
 
+    const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
     const response = await objectStorageService.downloadObject(objectFile);
 
     res.status(response.status);
