@@ -135,25 +135,8 @@ router.use("/roles",       requireRoles(ROLES.SUPER_ADMIN, ROLES.UNIVERSITY_ADMI
 router.use("/kyc",              requireRoles(...ADMIN_ROLES));
 // API contract alias admin endpoints (same guard as /kyc)
 router.use("/kyc-applications", requireRoles(...ADMIN_ROLES));
-router.use("/investor/offerings", requireRoles(ROLES.INVESTOR));
-// /investor/offerings KYC gate (same grandfathering rule)
-router.use("/investor/offerings", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const rows = await db
-      .select({ kycStatus: investorRegistrationsTable.kycStatus })
-      .from(investorRegistrationsTable)
-      .where(eq(investorRegistrationsTable.replitUserId, req.user!.id))
-      .limit(1);
-    if (!rows.length) { next(); return; }
-    if (rows[0].kycStatus !== "verified") {
-      res.status(403).json({ error: "KYC verification required to access the investment marketplace." });
-      return;
-    }
-    next();
-  } catch {
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
+// /investor/offerings is already covered by the /investor role + KYC guards above.
+// No additional guard needed — the /investor middleware applies to all /investor/* paths.
 router.use("/marketplace", requireRoles(ROLES.INVESTOR));
 // Marketplace KYC gate. Same grandfathering rule: no registration row = allowed.
 router.use("/marketplace", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
