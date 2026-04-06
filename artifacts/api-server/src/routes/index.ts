@@ -58,9 +58,6 @@ router.use(uploadsRouter);
 // Public routes (no auth required) — must come before requireAuth
 router.use(publicRouter);
 
-// Paystack webhook — no auth, HMAC-verified internally
-router.use(paymentsRouter);
-
 router.use(requireAuth);
 
 // Path-scoped guards — each only fires when the path prefix matches the mount point.
@@ -187,5 +184,6 @@ router.use(marketplaceRouter);
 router.use(usersRouter);
 router.use(settingsRouter);
 router.use(rolesRouter);
+router.use(paymentsRouter);
 
 export default router;
