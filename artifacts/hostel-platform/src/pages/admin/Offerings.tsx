@@ -12,11 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Briefcase, Plus } from "lucide-react";
-
-function currency(n: number | string | null | undefined) {
-  const num = parseFloat(String(n || 0));
-  return num.toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 function statusVariant(s: string) {
   if (s === "open") return "default";
@@ -116,7 +113,7 @@ export default function Offerings() {
             <div><Label>Exco Quota</Label><Input type="number" value={form.excoQuota} onChange={(e) => setForm({ ...form, excoQuota: parseInt(e.target.value) || 0 })} /></div>
             <div><Label>Public Quota</Label><Input type="number" value={form.publicQuota} onChange={(e) => setForm({ ...form, publicQuota: parseInt(e.target.value) || 0 })} /></div>
             <div><Label>Beds Per Room Ref</Label><Input type="number" value={form.bedsPerRoomRef} onChange={(e) => setForm({ ...form, bedsPerRoomRef: parseInt(e.target.value) || 6 })} /></div>
-            <div><Label>Unit Price (GHS)</Label><Input type="number" value={form.unitPricePlaceholder ?? ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+            <div><Label>Unit Price (₦)</Label><Input type="number" value={form.unitPricePlaceholder ?? ""} onChange={(e) => setForm({ ...form, unitPricePlaceholder: e.target.value ? parseFloat(e.target.value) : null })} /></div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>

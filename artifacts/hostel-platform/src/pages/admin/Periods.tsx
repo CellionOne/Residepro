@@ -13,10 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar, Plus } from "lucide-react";
-
-function currency(n: number | string | null | undefined) {
-  return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 function PeriodSummarySheet({ periodId, onClose }: { periodId: number; onClose: () => void }) {
   const { data: summary, isLoading } = useGetFinancialPeriodSummary(periodId);

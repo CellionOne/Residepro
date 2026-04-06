@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import AdminLayout from "@/components/layout/AdminLayout";
+import { formatCurrency } from "@/lib/utils";
 
 export function Dashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetDashboardSummary();
@@ -30,8 +31,8 @@ export function Dashboard() {
         <Card><CardHeader><CardTitle>Total Investors</CardTitle></CardHeader><CardContent>{summary.totalInvestors}</CardContent></Card>
         <Card><CardHeader><CardTitle>Bed Spaces Sold</CardTitle></CardHeader><CardContent>{summary.totalBedSpacesSold}</CardContent></Card>
         <Card><CardHeader><CardTitle>Room Equivalent Sold</CardTitle></CardHeader><CardContent>{summary.totalRoomEquivalentSold}</CardContent></Card>
-        <Card><CardHeader><CardTitle>Gross Revenue</CardTitle></CardHeader><CardContent>{summary.currentPeriodGrossRevenue?.toLocaleString("en-GH", { style: "currency", currency: "GHS" })}</CardContent></Card>
-        <Card><CardHeader><CardTitle>Net Revenue</CardTitle></CardHeader><CardContent>{summary.currentPeriodNetRevenue?.toLocaleString("en-GH", { style: "currency", currency: "GHS" })}</CardContent></Card>
+        <Card><CardHeader><CardTitle>Gross Revenue</CardTitle></CardHeader><CardContent>{formatCurrency(summary.currentPeriodGrossRevenue)}</CardContent></Card>
+        <Card><CardHeader><CardTitle>Net Revenue</CardTitle></CardHeader><CardContent>{formatCurrency(summary.currentPeriodNetRevenue)}</CardContent></Card>
         <Card><CardHeader><CardTitle>Pending Expenses</CardTitle></CardHeader><CardContent>{summary.pendingExpenseApprovals}</CardContent></Card>
       </div>
 

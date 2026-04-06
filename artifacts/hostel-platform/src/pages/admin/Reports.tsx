@@ -26,9 +26,8 @@ import {
   Download, MapPin, BarChart2, FileText, Upload, ClipboardList,
 } from "lucide-react";
 
-function currency(n: number | string | null | undefined): string {
-  return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 type ReportRow = Record<string, string | number | boolean | null | undefined>;
 

@@ -11,10 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Plus } from "lucide-react";
-
-function currency(n: number | string | null | undefined) {
-  return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 function statusVariant(s: string) {
   if (s === "active") return "default";
@@ -114,7 +112,7 @@ export default function Ownership() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Amount (GHS)</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+            <div><Label>Amount (₦)</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>

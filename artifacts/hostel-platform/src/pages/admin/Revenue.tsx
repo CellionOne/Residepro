@@ -13,10 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreditCard, Plus, Trash2 } from "lucide-react";
-
-function currency(n: number | string | null | undefined) {
-  return parseFloat(String(n || 0)).toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 type RevenueFormState = { residenceId: string; periodId: string | null; category: string; amount: string; status: string; recordDate: string; description: string; notes: string; sourceType: string };
 const EMPTY: RevenueFormState = { residenceId: "", periodId: null, category: "rental", amount: "", status: "confirmed", recordDate: "", description: "", notes: "", sourceType: "manual" };
@@ -147,7 +145,7 @@ export default function Revenue() {
               </Select>
             </div>
             <div><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
-            <div><Label>Amount (GHS)</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} data-testid="input-amount" /></div>
+            <div><Label>Amount (₦)</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} data-testid="input-amount" /></div>
             <div>
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>

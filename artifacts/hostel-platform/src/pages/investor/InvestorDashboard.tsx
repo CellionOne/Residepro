@@ -2,10 +2,7 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { useGetMyPortfolio, useGetMyStatements, useGetMyOccupancy } from "@workspace/api-client-react";
 import type { InvestorPortfolio, InvestorStatement, InvestorOccupancyRow } from "@workspace/api-client-react";
 import InvestorLayout from "@/components/layout/InvestorLayout";
-
-function fmtGhs(n: number): string {
-  return `GHS ${n.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatCurrency } from "@/lib/utils";
 
 function fmtPct(n: number): string {
   return `${(n * 100).toFixed(1)}%`;
@@ -48,7 +45,7 @@ function HoldingsTable({ portfolio }: { portfolio: InvestorPortfolio }) {
             <td className="py-2 pr-4 text-right text-gray-700">{rec.bedSpacesOwned}</td>
             <td className="py-2 pr-4 text-right text-gray-700">{(rec.bedSpacesOwned / 6).toFixed(1)}</td>
             <td className="py-2 pr-4 text-right text-gray-700">
-              {rec.amount != null ? fmtGhs(rec.amount) : "—"}
+              {rec.amount != null ? formatCurrency(rec.amount) : "—"}
             </td>
             <td className="py-2">
               <StatusBadge status={rec.status} />
@@ -114,9 +111,9 @@ function StatementsTable({ statements }: { statements: InvestorStatement[] }) {
           <tr key={stmt.id} className="border-b border-gray-50 hover:bg-gray-50">
             <td className="py-2 pr-4 text-gray-900">{stmt.periodLabel || "—"}</td>
             <td className="py-2 pr-4 text-gray-700">{stmt.residenceName || "—"}</td>
-            <td className="py-2 pr-4 text-right text-gray-700">{fmtGhs(stmt.grossRevenue)}</td>
-            <td className="py-2 pr-4 text-right text-gray-700">{fmtGhs(stmt.netDistributable)}</td>
-            <td className="py-2 pr-4 text-right font-medium text-gray-900">{fmtGhs(stmt.investorAmount)}</td>
+            <td className="py-2 pr-4 text-right text-gray-700">{formatCurrency(stmt.grossRevenue)}</td>
+            <td className="py-2 pr-4 text-right text-gray-700">{formatCurrency(stmt.netDistributable)}</td>
+            <td className="py-2 pr-4 text-right font-medium text-gray-900">{formatCurrency(stmt.investorAmount)}</td>
             <td className="py-2 pr-4 text-right text-gray-700">{fmtPct(stmt.occupancyRate)}</td>
             <td className="py-2">
               <StatusBadge status={stmt.status} />
@@ -169,7 +166,7 @@ export default function InvestorDashboard() {
               <div className="bg-white border border-gray-200 rounded-lg p-5">
                 <p className="text-xs text-gray-500 uppercase tracking-wide">Latest Payout</p>
                 <p className="text-2xl font-semibold text-gray-900 mt-1">
-                  {statements && statements.length > 0 ? fmtGhs(statements[0].investorAmount) : "—"}
+                  {statements && statements.length > 0 ? formatCurrency(statements[0].investorAmount) : "—"}
                 </p>
               </div>
             </div>

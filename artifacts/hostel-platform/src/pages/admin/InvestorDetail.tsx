@@ -8,11 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Users, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-
-function currency(n: number | string | null | undefined) {
-  const num = parseFloat(String(n || 0));
-  return num.toLocaleString("en-GH", { style: "currency", currency: "GHS", minimumFractionDigits: 2 });
-}
+import { formatCurrency } from "@/lib/utils";
+const currency = formatCurrency;
 
 function statusVariant(s: string) {
   if (["active", "published"].includes(s)) return "default";

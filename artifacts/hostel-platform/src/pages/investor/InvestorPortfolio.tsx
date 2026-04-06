@@ -3,10 +3,7 @@ import { useGetMyPortfolio } from "@workspace/api-client-react";
 import type { InvestorPortfolio } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, Home, DollarSign, Percent } from "lucide-react";
-
-function fmtGhs(n: number | string | null | undefined): string {
-  return `GHS ${parseFloat(String(n || 0)).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatCurrency } from "@/lib/utils";
 
 function StatCard({ label, value, icon: Icon }: { label: string; value: string; icon: React.ElementType }) {
   return (
@@ -59,7 +56,7 @@ export default function InvestorPortfolio() {
                         <p className="text-xs text-muted-foreground">{s.periodLabel ?? "—"}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-mono font-medium">{fmtGhs(s.investorAmount)}</p>
+                        <p className="text-sm font-mono font-medium">{formatCurrency(s.investorAmount)}</p>
                         <p className="text-xs text-muted-foreground">{((s.occupancyRate ?? 0) * 100).toFixed(1)}% occupied</p>
                       </div>
                     </div>

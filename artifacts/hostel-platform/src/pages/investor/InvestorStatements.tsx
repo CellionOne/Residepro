@@ -5,10 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { FileText } from "lucide-react";
-
-function fmtGhs(n: number | string | null | undefined): string {
-  return `GHS ${parseFloat(String(n || 0)).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatCurrency } from "@/lib/utils";
 
 function statusVariant(s: string): "default" | "outline" | "secondary" {
   if (s === "paid") return "default";
@@ -52,8 +49,8 @@ export default function InvestorStatements() {
                 <TableRow key={s.id}>
                   <TableCell>{s.periodLabel ?? "-"}</TableCell>
                   <TableCell>{s.residenceName ?? "-"}</TableCell>
-                  <TableCell className="font-mono">{fmtGhs(s.grossRevenue)}</TableCell>
-                  <TableCell className="font-mono">{fmtGhs(s.investorAmount)}</TableCell>
+                  <TableCell className="font-mono">{formatCurrency(s.grossRevenue)}</TableCell>
+                  <TableCell className="font-mono">{formatCurrency(s.investorAmount)}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant(s.status ?? "")}>
                       {s.status ?? "-"}
