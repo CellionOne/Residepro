@@ -79,7 +79,14 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
   if (payment.status === "success") return;
 
   const paidAt = new Date();
-  await db.update(paymentsTable).set({ status: "success", paidAt }).where(eq(paymentsTable.id, payment.id));
+  // Only transition pending -> success; prevents late/duplicate events from re-triggering finalization
+  const updated = await db
+    .update(paymentsTable)
+    .set({ status: "success", paidAt })
+    .where(and(eq(paymentsTable.id, payment.id), eq(paymentsTable.status, "pending")))
+    .returning({ id: paymentsTable.id });
+
+  if (!updated.length) return; // Payment already processed by a concurrent webhook call
 
   // Update offering application with installment progress immediately
   await db
@@ -139,16 +146,28 @@ async function handleChargeSuccess(data: Record<string, unknown>): Promise<void>
       .limit(1);
 
     if (offeringRows.length && offeringRows[0].residenceId) {
-      await db.insert(ownershipRecordsTable).values({
-        investorId: app.investorId,
-        residenceId: offeringRows[0].residenceId,
-        offeringId: app.offeringId,
-        bedSpacesOwned: app.bedsRequested,
-        purchaseDate: paidAt.toISOString().split("T")[0],
-        sourceType: "offering",
-        amount: app.totalAmount,
-        status: "active",
-      });
+      // Guard against duplicate ownership records from duplicate webhook calls
+      const existingOwnership = await db
+        .select({ id: ownershipRecordsTable.id })
+        .from(ownershipRecordsTable)
+        .where(and(
+          eq(ownershipRecordsTable.investorId, app.investorId),
+          eq(ownershipRecordsTable.offeringId, app.offeringId),
+        ))
+        .limit(1);
+
+      if (!existingOwnership.length) {
+        await db.insert(ownershipRecordsTable).values({
+          investorId: app.investorId,
+          residenceId: offeringRows[0].residenceId,
+          offeringId: app.offeringId,
+          bedSpacesOwned: app.bedsRequested,
+          purchaseDate: paidAt.toISOString().split("T")[0],
+          sourceType: "offering",
+          amount: app.totalAmount,
+          status: "active",
+        });
+      }
     }
 
     await db.insert(noticesTable).values({

@@ -23,3 +23,7 @@ CREATE INDEX IF NOT EXISTS "payments_investor_id_idx" ON "payments" ("investor_i
 ALTER TABLE "offering_applications" ADD COLUMN IF NOT EXISTS "installments_paid" integer DEFAULT 0 NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "offering_applications" ADD COLUMN IF NOT EXISTS "last_paid_at" timestamptz;
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "payments_pending_installment_unique_idx"
+  ON "payments"("offering_application_id", "installment_number")
+  WHERE status = 'pending';
