@@ -2,13 +2,22 @@
  * KYC / Investor Registration Routes
  *
  * Investor self-service registration and KYC management.
+ *
+ * Primary paths (used by frontend):
  * - POST  /investor/register         — investor submits registration + KYC doc
  * - GET   /investor/me/registration  — investor checks their registration status
  * - GET   /kyc/applications          — admin lists all KYC applications
  * - PATCH /kyc/applications/:id      — admin reviews (approve/reject) a KYC application
+ *
+ * API contract aliases (task specification compatibility):
+ * - POST  /investor-registration      — same as /investor/register
+ * - GET   /investor-registration/me   — same as /investor/me/registration
+ * - GET   /kyc-applications           — same as /kyc/applications
+ * - PUT   /kyc-applications/:id/approve — approve a specific application
+ * - PUT   /kyc-applications/:id/reject  — reject a specific application (kycNotes required)
  */
 
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
   investorRegistrationsTable,
@@ -27,14 +36,14 @@ const submitRegistrationSchema = insertInvestorRegistrationSchema.extend({
   replitUserId: z.string().optional(),
 });
 
-const reviewSchema = z.object({
-  action: z.enum(["approve", "reject"]),
-  kycNotes: z.string().optional(),
-});
+const reviewSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("approve"), kycNotes: z.string().optional() }),
+  z.object({ action: z.literal("reject"), kycNotes: z.string().min(1, "Rejection reason is required") }),
+]);
 
-// ─── Investor self-service endpoints ─────────────────────────────────────────
+// ─── Shared handler implementations ──────────────────────────────────────────
 
-router.post("/investor/register", async (req, res): Promise<void> => {
+async function submitRegistration(req: Request, res: Response): Promise<void> {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -43,9 +52,7 @@ router.post("/investor/register", async (req, res): Promise<void> => {
   const body = validateBody(req, res, submitRegistrationSchema.omit({ replitUserId: true }));
   if (!body) return;
 
-  // Validate that the submitted idDocumentPath is a private object path generated
-  // by our own upload flow (must start with /objects/). This prevents clients
-  // from submitting arbitrary paths to access or spoof another user's documents.
+  // Ensure the document path is from our private storage — prevents path spoofing
   if (!body.idDocumentPath.startsWith("/objects/")) {
     res.status(400).json({ error: "Invalid document path. Please upload your document through the provided upload form." });
     return;
@@ -67,7 +74,7 @@ router.post("/investor/register", async (req, res): Promise<void> => {
         res.status(409).json({ error: "Your registration has already been verified and approved." });
         return;
       }
-      // rejected — allow resubmission by updating
+      // rejected — allow resubmission by updating existing record
       const updated = await db
         .update(investorRegistrationsTable)
         .set({
@@ -87,10 +94,7 @@ router.post("/investor/register", async (req, res): Promise<void> => {
 
     const inserted = await db
       .insert(investorRegistrationsTable)
-      .values({
-        ...body,
-        replitUserId: req.user.id,
-      })
+      .values({ ...body, replitUserId: req.user.id })
       .returning();
 
     res.status(201).json(inserted[0]);
@@ -98,9 +102,9 @@ router.post("/investor/register", async (req, res): Promise<void> => {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
-});
+}
 
-router.get("/investor/me/registration", async (req, res): Promise<void> => {
+async function getMyRegistration(req: Request, res: Response): Promise<void> {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -124,11 +128,9 @@ router.get("/investor/me/registration", async (req, res): Promise<void> => {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
-});
+}
 
-// ─── Admin KYC management endpoints ──────────────────────────────────────────
-
-router.get("/kyc/applications", async (req, res): Promise<void> => {
+async function listKycApplications(req: Request, res: Response): Promise<void> {
   try {
     const kycStatus = req.query.status as string | undefined;
 
@@ -142,15 +144,14 @@ router.get("/kyc/applications", async (req, res): Promise<void> => {
       query = query.where(eq(investorRegistrationsTable.kycStatus, kycStatus));
     }
 
-    const rows = await query;
-    res.json(rows);
+    res.json(await query);
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
-});
+}
 
-router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
+async function reviewKycApplication(req: Request, res: Response): Promise<void> {
   const id = validateIntParam(req, res, "id");
   if (!id) return;
 
@@ -226,75 +227,26 @@ router.patch("/kyc/applications/:id", async (req, res): Promise<void> => {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
   }
-});
-
-// ─── API contract compatibility aliases ──────────────────────────────────────
-// These aliases provide the paths defined in the original task specification.
-// They call into the same handler logic as the primary routes above.
-
-router.post("/investor-registration", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const body = validateBody(req, res, submitRegistrationSchema.omit({ replitUserId: true }));
-  if (!body) return;
-  if (!body.idDocumentPath.startsWith("/objects/")) {
-    res.status(400).json({ error: "Invalid document path." });
-    return;
-  }
-  try {
-    const existing = await db.select({ id: investorRegistrationsTable.id, kycStatus: investorRegistrationsTable.kycStatus })
-      .from(investorRegistrationsTable).where(eq(investorRegistrationsTable.replitUserId, req.user.id)).limit(1);
-    if (existing.length > 0) {
-      if (existing[0].kycStatus === "pending") { res.status(409).json({ error: "You already have a pending registration application." }); return; }
-      if (existing[0].kycStatus === "verified") { res.status(409).json({ error: "Your registration has already been verified and approved." }); return; }
-      const updated = await db.update(investorRegistrationsTable).set({ ...body, replitUserId: req.user.id, kycStatus: "pending", reviewedBy: null, reviewedAt: null, kycNotes: null, updatedAt: new Date() }).where(eq(investorRegistrationsTable.id, existing[0].id)).returning();
-      res.json(updated[0]); return;
-    }
-    const inserted = await db.insert(investorRegistrationsTable).values({ ...body, replitUserId: req.user.id }).returning();
-    res.status(201).json(inserted[0]);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
-});
-
-router.get("/investor-registration/me", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
-  try {
-    const rows = await db.select().from(investorRegistrationsTable).where(eq(investorRegistrationsTable.replitUserId, req.user.id)).orderBy(desc(investorRegistrationsTable.createdAt)).limit(1);
-    if (!rows.length) { res.status(404).json({ error: "No registration found" }); return; }
-    res.json(rows[0]);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
-});
-
-router.get("/kyc-applications", async (req, res): Promise<void> => {
-  try {
-    const kycStatus = req.query.status as string | undefined;
-    let query = db.select().from(investorRegistrationsTable).orderBy(desc(investorRegistrationsTable.createdAt)).$dynamic();
-    if (kycStatus) { query = query.where(eq(investorRegistrationsTable.kycStatus, kycStatus)); }
-    res.json(await query);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
-});
-
-async function handleApproveReject(req: import("express").Request, res: import("express").Response, action: "approve" | "reject"): Promise<void> {
-  const id = validateIntParam(req, res, "id");
-  if (!id) return;
-  const kycNotes = req.body?.kycNotes;
-  try {
-    const existing = await db.select().from(investorRegistrationsTable).where(eq(investorRegistrationsTable.id, id)).limit(1);
-    if (!existing.length) { res.status(404).json({ error: "Registration not found" }); return; }
-    const reg = existing[0];
-    const newStatus = action === "approve" ? "verified" : "rejected";
-    const updated = await db.update(investorRegistrationsTable).set({ kycStatus: newStatus, reviewedBy: req.user?.id ?? null, reviewedAt: new Date(), kycNotes: kycNotes ?? null, updatedAt: new Date() }).where(eq(investorRegistrationsTable.id, id)).returning();
-    if (action === "approve") {
-      await db.update(usersTable).set({ role: "investor", updatedAt: new Date() }).where(eq(usersTable.replitUserId, reg.replitUserId));
-      const existingInvestor = await db.select({ id: investorsTable.id }).from(investorsTable).where(eq(investorsTable.replitUserId, reg.replitUserId)).limit(1);
-      if (!existingInvestor.length) {
-        await db.insert(investorsTable).values({ fullName: reg.fullName, email: reg.email, phone: reg.phone ?? undefined, address: reg.address ?? undefined, investorType: reg.investorType, organisationName: reg.organisationName ?? undefined, replitUserId: reg.replitUserId, isTrinityMember: false });
-      }
-      await db.insert(noticesTable).values({ title: "Your KYC Application Has Been Approved", content: `Congratulations, ${reg.fullName}! Your investor registration (KYC) has been reviewed and approved.`, targetUserId: reg.replitUserId, status: "published", publishedAt: new Date().toISOString() });
-    }
-    res.json(updated[0]);
-  } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
 }
 
-router.put("/kyc-applications/:id/approve", (req, res) => handleApproveReject(req, res, "approve"));
-router.put("/kyc-applications/:id/reject", (req, res) => handleApproveReject(req, res, "reject"));
+async function approveOrRejectById(req: Request, res: Response, action: "approve" | "reject"): Promise<void> {
+  req.body = { ...req.body, action };
+  return reviewKycApplication(req, res);
+}
+
+// ─── Primary routes ───────────────────────────────────────────────────────────
+
+router.post("/investor/register",        submitRegistration);
+router.get("/investor/me/registration",  getMyRegistration);
+router.get("/kyc/applications",          listKycApplications);
+router.patch("/kyc/applications/:id",    reviewKycApplication);
+
+// ─── API contract compatibility aliases ──────────────────────────────────────
+
+router.post("/investor-registration",     submitRegistration);
+router.get("/investor-registration/me",   getMyRegistration);
+router.get("/kyc-applications",           listKycApplications);
+router.put("/kyc-applications/:id/approve", (req, res) => approveOrRejectById(req, res, "approve"));
+router.put("/kyc-applications/:id/reject",  (req, res) => approveOrRejectById(req, res, "reject"));
 
 export default router;
