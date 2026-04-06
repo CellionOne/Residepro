@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { useListResidences, useCreateResidence, useUpdateResidence, useDeleteResidence, useGenerateResidenceInventory } from "@workspace/api-client-react";
+import {
+  useListResidences, useCreateResidence, useUpdateResidence, useDeleteResidence, useGenerateResidenceInventory,
+} from "@workspace/api-client-react";
+import type { CreateResidenceBody, UpdateResidenceBody } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -23,11 +26,11 @@ export function Residences() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateResidenceBody & { status?: string }>({
     name: "", code: "", campus: "", address: "", numberOfFloors: 1, totalRooms: 0, bedsPerRoom: 1, status: "active", enableRoomEquivalentView: true
   });
 
-  const handleOpenDialog = (residence?: any) => {
+  const handleOpenDialog = (residence?: { id: number; name: string; code: string; campus?: string | null; address?: string | null; numberOfFloors: number; totalRooms: number; bedsPerRoom: number; status: string; enableRoomEquivalentView?: boolean | null }) => {
     if (residence) {
       setEditingId(residence.id);
       setFormData({
@@ -45,10 +48,14 @@ export function Residences() {
   const handleSave = async () => {
     try {
       if (editingId) {
-        await updateResidence.mutateAsync({ id: editingId, data: formData as any });
+        const updateData: UpdateResidenceBody = {
+          name: formData.name, code: formData.code, campus: formData.campus, address: formData.address,
+          numberOfFloors: formData.numberOfFloors, totalRooms: formData.totalRooms, bedsPerRoom: formData.bedsPerRoom,
+        };
+        await updateResidence.mutateAsync({ id: editingId, data: updateData });
         toast({ title: "Residence updated" });
       } else {
-        await createResidence.mutateAsync({ data: formData as any });
+        await createResidence.mutateAsync({ data: formData as CreateResidenceBody });
         toast({ title: "Residence created" });
       }
       setIsDialogOpen(false);
@@ -144,8 +151,8 @@ export function Residences() {
           <div className="grid gap-4 py-4">
             <div className="grid gap-2"><Label>Name</Label><Input value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} /></div>
             <div className="grid gap-2"><Label>Code</Label><Input value={formData.code} onChange={e => setFormData({ ...formData, code: e.target.value })} /></div>
-            <div className="grid gap-2"><Label>Campus</Label><Input value={formData.campus} onChange={e => setFormData({ ...formData, campus: e.target.value })} /></div>
-            <div className="grid gap-2"><Label>Address</Label><Input value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} /></div>
+            <div className="grid gap-2"><Label>Campus</Label><Input value={formData.campus ?? ""} onChange={e => setFormData({ ...formData, campus: e.target.value })} /></div>
+            <div className="grid gap-2"><Label>Address</Label><Input value={formData.address ?? ""} onChange={e => setFormData({ ...formData, address: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2"><Label>Floors</Label><Input type="number" value={formData.numberOfFloors} onChange={e => setFormData({ ...formData, numberOfFloors: Number(e.target.value) })} /></div>
               <div className="grid gap-2"><Label>Rooms</Label><Input type="number" value={formData.totalRooms} onChange={e => setFormData({ ...formData, totalRooms: Number(e.target.value) })} /></div>

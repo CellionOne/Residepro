@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useListRooms, useUpdateRoom, useListResidences } from "@workspace/api-client-react";
+import type { UpdateRoomBody, Room } from "@workspace/api-client-react";
 import AdminLayout from "@/components/layout/AdminLayout";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +20,10 @@ export function Rooms() {
   const updateRoom = useUpdateRoom();
   const { toast } = useToast();
 
-  const [editingRoom, setEditingRoom] = useState<any>(null);
-  const [formData, setFormData] = useState({ status: "active", maintenanceStatus: "", occupancyCount: 0 });
+  const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+  const [formData, setFormData] = useState<Pick<UpdateRoomBody, "status" | "maintenanceStatus" | "occupancyCount">>({ status: "active", maintenanceStatus: "", occupancyCount: 0 });
 
-  const handleEdit = (room: any) => {
+  const handleEdit = (room: Room) => {
     setEditingRoom(room);
     setFormData({
       status: room.status,
@@ -34,7 +35,8 @@ export function Rooms() {
   const handleSave = async () => {
     if (!editingRoom) return;
     try {
-      await updateRoom.mutateAsync({ id: editingRoom.id, data: formData as any });
+      const data: UpdateRoomBody = { status: formData.status, maintenanceStatus: formData.maintenanceStatus, occupancyCount: formData.occupancyCount };
+      await updateRoom.mutateAsync({ id: editingRoom.id, data });
       toast({ title: "Room updated" });
       setEditingRoom(null);
       refetch();
@@ -96,7 +98,7 @@ export function Rooms() {
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label>Status</Label>
-              <Select value={formData.status} onValueChange={v => setFormData({...formData, status: v})}>
+              <Select value={formData.status ?? ""} onValueChange={v => setFormData({...formData, status: v})}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="active">Active</SelectItem>
@@ -107,7 +109,7 @@ export function Rooms() {
             </div>
             <div className="grid gap-2">
               <Label>Maintenance Status</Label>
-              <Select value={formData.maintenanceStatus} onValueChange={v => setFormData({...formData, maintenanceStatus: v})}>
+              <Select value={formData.maintenanceStatus ?? ""} onValueChange={v => setFormData({...formData, maintenanceStatus: v})}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
@@ -118,7 +120,7 @@ export function Rooms() {
             </div>
             <div className="grid gap-2">
               <Label>Occupancy Count</Label>
-              <Input type="number" value={formData.occupancyCount} onChange={e => setFormData({...formData, occupancyCount: Number(e.target.value)})} />
+              <Input type="number" value={formData.occupancyCount ?? 0} onChange={e => setFormData({...formData, occupancyCount: Number(e.target.value)})} />
             </div>
           </div>
           <DialogFooter><Button onClick={handleSave}>Save</Button></DialogFooter>

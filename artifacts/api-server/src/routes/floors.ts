@@ -6,6 +6,7 @@ import { validateBody, validateIntParam } from "../lib/validate";
 
 const router = Router();
 
+const createFloorSchema = insertFloorSchema.omit({ residenceId: true });
 const updateFloorSchema = insertFloorSchema.partial();
 
 router.get("/residences/:residenceId/floors", async (req, res): Promise<void> => {
@@ -23,7 +24,7 @@ router.get("/residences/:residenceId/floors", async (req, res): Promise<void> =>
 router.post("/residences/:residenceId/floors", async (req, res): Promise<void> => {
   const residenceId = validateIntParam(req, res, "residenceId");
   if (!residenceId) return;
-  const body = validateBody(req, res, insertFloorSchema);
+  const body = validateBody(req, res, createFloorSchema);
   if (!body) return;
   try {
     const inserted = await db

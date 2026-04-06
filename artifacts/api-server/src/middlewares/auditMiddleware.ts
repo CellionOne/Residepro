@@ -44,6 +44,33 @@ function actionFromMethod(method: string): string {
  *
  * Must be applied AFTER express.json() middleware.
  */
+function writeAuditLog(
+  req: Parameters<RequestHandler>[0],
+  statusCode: number,
+  bodyId?: unknown
+): void {
+  if (statusCode < 200 || statusCode >= 300) return;
+
+  const auth = getAuth(req);
+  const entityType = extractEntityType(req.path);
+  const entityId =
+    extractEntityId(req.path) ??
+    (bodyId !== undefined && bodyId !== null ? String(bodyId) : null);
+  const action = actionFromMethod(req.method ?? "");
+  const summary = `${action} ${entityType}${entityId ? ` #${entityId}` : ""}`;
+
+  db.insert(auditLogsTable)
+    .values({
+      entityType,
+      entityId,
+      action,
+      summary,
+      userId: auth?.userId ?? null,
+    })
+    .execute()
+    .catch((err) => logger.error(err, "audit log insert failed"));
+}
+
 export const auditMutations: RequestHandler = (req, res, next) => {
   const method = req.method?.toUpperCase();
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
@@ -52,27 +79,17 @@ export const auditMutations: RequestHandler = (req, res, next) => {
   }
 
   const originalJson = res.json.bind(res);
-  res.json = (body) => {
-    const statusCode = res.statusCode;
-    if (statusCode >= 200 && statusCode < 300) {
-      const auth = getAuth(req);
-      const entityType = extractEntityType(req.path);
-      const entityId = extractEntityId(req.path) ?? (body?.id ? String(body.id) : null);
-      const action = actionFromMethod(method);
-      const summary = `${action} ${entityType}${entityId ? ` #${entityId}` : ""}`;
-
-      db.insert(auditLogsTable)
-        .values({
-          entityType,
-          entityId,
-          action,
-          summary,
-          userId: auth?.userId ?? null,
-        })
-        .execute()
-        .catch((err) => logger.error(err, "audit log insert failed"));
-    }
+  res.json = (body: unknown) => {
+    writeAuditLog(req, res.statusCode, (body as Record<string, unknown>)?.id);
     return originalJson(body);
+  };
+
+  const originalSend = res.send.bind(res);
+  res.send = (body?: unknown) => {
+    if (body === undefined || body === null || body === "") {
+      writeAuditLog(req, res.statusCode, undefined);
+    }
+    return originalSend(body);
   };
 
   next();

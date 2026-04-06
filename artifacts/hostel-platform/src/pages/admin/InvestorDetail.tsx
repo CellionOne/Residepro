@@ -93,8 +93,8 @@ export default function InvestorDetail() {
                 <TableBody>
                   {portfolio.latestStatements.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell>{(s as any).residenceName || "-"}</TableCell>
-                      <TableCell>{(s as any).periodLabel || "-"}</TableCell>
+                      <TableCell>{s.residenceName || "-"}</TableCell>
+                      <TableCell>{s.periodLabel || "-"}</TableCell>
                       <TableCell>{currency(s.investorAmount)}</TableCell>
                       <TableCell>{(parseFloat(String(s.ownershipSharePercent)) * 100).toFixed(2)}%</TableCell>
                       <TableCell><Badge variant={statusVariant(s.status)}>{s.status}</Badge></TableCell>
