@@ -65,7 +65,9 @@ async function upsertUser(claims: Record<string, unknown>) {
   const email = ((claims.email ?? null) as string | null);
   const profileImageUrl = ((claims.profile_image_url ?? claims.picture ?? null) as string | null);
   const rawFullName = [firstName, lastName].filter(Boolean).join(" ");
-  const fullName = (claims.name as string | null) ?? (rawFullName || null);
+  const claimedName = (claims.name as string | null) ?? (rawFullName || null);
+  // Fall back to email username so full_name is never null (DB NOT NULL constraint)
+  const fullName = claimedName ?? (email ? email.split("@")[0] : replitUserId);
 
   const [user] = await db
     .insert(usersTable)
@@ -172,7 +174,14 @@ router.get("/callback", async (req: Request, res: Response) => {
     return;
   }
 
-  const dbUser = await upsertUser(claims as unknown as Record<string, unknown>);
+  let dbUser: Awaited<ReturnType<typeof upsertUser>>;
+  try {
+    dbUser = await upsertUser(claims as unknown as Record<string, unknown>);
+  } catch (err) {
+    console.error("[callback] upsertUser failed:", err);
+    res.redirect("/api/login");
+    return;
+  }
 
   const now = Math.floor(Date.now() / 1000);
   const sessionData: SessionData = {
@@ -189,7 +198,14 @@ router.get("/callback", async (req: Request, res: Response) => {
     expires_at: tokens.expiresIn() ? now + tokens.expiresIn()! : (claims.exp as number | undefined),
   };
 
-  const sid = await createSession(sessionData);
+  let sid: string;
+  try {
+    sid = await createSession(sessionData);
+  } catch (err) {
+    console.error("[callback] createSession failed:", err);
+    res.redirect("/api/login");
+    return;
+  }
   setSessionCookie(res, sid);
   res.redirect(returnTo);
 });
