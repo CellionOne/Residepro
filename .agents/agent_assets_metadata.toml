@@ -6,3 +6,9 @@ id = "qq727Vsdecr801jGyIGWp"
 uri = "file://exports/ResidePro-Platform-Proposal.pdf"
 type = "pdf"
 title = "ResidePro — Full Platform Proposal (All Roles, Fixed)"
+
+[[outputs]]
+id = "QUQwRNZeYHIx3V-tIzGUN"
+uri = "file://exports/ResidePro-Test-Guide.pdf"
+type = "pdf"
+title = "ResidePro — Client Test Guide"
