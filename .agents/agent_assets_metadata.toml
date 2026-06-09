@@ -12,3 +12,9 @@ id = "QUQwRNZeYHIx3V-tIzGUN"
 uri = "file://exports/ResidePro-Test-Guide.pdf"
 type = "pdf"
 title = "ResidePro — Client Test Guide"
+
+[[outputs]]
+id = "8rVBJZnM3jwfk-bhaMbNZ"
+uri = "file://exports/ResidePro-Full-Breakdown.pdf"
+type = "pdf"
+title = "ResidePro — Full Breakdown: Features, Journeys & Architecture"
